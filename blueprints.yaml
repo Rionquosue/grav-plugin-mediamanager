@@ -7,11 +7,11 @@ icon: photo
 author:
   name: Rionquosue
   url: https://github.com/Rionquosue
-homepage: https://github.com/Rionquosue/grav-addon-mediamanager
+homepage: https://github.com/Rionquosue/grav-plugin-mediamanager
 demo:
 keywords: grav, plugin, admin, media, media manager, bulk rename, exif, drag and drop
-bugs: https://github.com/Rionquosue/grav-addon-mediamanager/issues
-docs: https://github.com/Rionquosue/grav-addon-mediamanager/blob/main/README.md
+bugs: https://github.com/Rionquosue/grav-plugin-mediamanager/issues
+docs: https://github.com/Rionquosue/grav-plugin-mediamanager/blob/main/README.md
 license: MIT
 
 dependencies:

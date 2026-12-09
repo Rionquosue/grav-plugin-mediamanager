@@ -34,12 +34,12 @@ jobs:
             --exclude='.windsurf/' --exclude='.continue/' --exclude='.copilot/' \
             --exclude='.junie/' --exclude='.roo/' --exclude='.cline/' --exclude='.kiro/' \
             ./ dist/mediamanager/
-          cd dist && zip -qr "grav-addon-mediamanager-v${VERSION}.zip" mediamanager
+          cd dist && zip -qr "grav-plugin-mediamanager-v${VERSION}.zip" mediamanager
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "v${VERSION}" "dist/grav-addon-mediamanager-v${VERSION}.zip" \
+          gh release create "v${VERSION}" "dist/grav-plugin-mediamanager-v${VERSION}.zip" \
             --target "${{ github.sha }}" --title "v${VERSION}" --generate-notes

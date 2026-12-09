@@ -3,7 +3,7 @@
   "type": "grav-plugin",
   "description": "A Media Manager page for Admin2 with drag and drop moves, multi-select, bulk rename, EXIF editing and a fuller media picker.",
   "keywords": ["plugin", "media", "admin"],
-  "homepage": "https://github.com/Rionquosue/grav-addon-mediamanager",
+  "homepage": "https://github.com/Rionquosue/grav-plugin-mediamanager",
   "license": "MIT",
   "authors": [
     {
