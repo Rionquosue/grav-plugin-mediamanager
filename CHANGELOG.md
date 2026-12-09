@@ -1,3 +1,9 @@
+# v0.1.3
+## 12/09/2026
+
+1. [](#improved)
+    * Chosen media in picker fields and the **Select media** field show as square tiles in a grid, with the file name underneath, remove in the corner and ‹ › along the bottom for reordering
+
 # v0.1.2
 ## 12/09/2026
 
