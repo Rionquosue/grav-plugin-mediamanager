@@ -1,3 +1,10 @@
+# v0.1.4
+## 12/09/2026
+
+1. [](#improved)
+    * Chosen-media tiles fit the whole picture inside the square instead of cropping it
+    * Clicking a tile's picture opens a large view; clicking or tapping again, or pressing Escape, closes it
+
 # v0.1.3
 ## 12/09/2026
 
