@@ -1,0 +1,8 @@
+enabled: true
+# Blueprint field types the Media Manager picker stands in for. A filepicker whose
+# `accept` asks for non-media files (.yaml, say) keeps the built-in field.
+replace_pickers:
+  - mediapicker
+  - filepicker
+# Largest file one upload may send, in megabytes.
+max_upload_mb: 256

@@ -1,0 +1,51 @@
+name: Media Manager
+slug: mediamanager
+type: plugin
+version: 0.1.0
+description: A Media Manager page for Admin2 with drag and drop moves, multi-select, bulk rename, EXIF editing, a media player in the preview pane, and a fuller media picker for page and theme fields.
+icon: photo
+author:
+  name: Rionquosue
+  url: https://github.com/Rionquosue
+homepage: https://github.com/Rionquosue/grav-addon-mediamanager
+demo:
+keywords: grav, plugin, admin, media, media manager, bulk rename, exif, drag and drop
+bugs: https://github.com/Rionquosue/grav-addon-mediamanager/issues
+docs: https://github.com/Rionquosue/grav-addon-mediamanager/blob/main/README.md
+license: MIT
+
+dependencies:
+  - { name: grav, version: '>=1.7.0' }
+  - { name: api, version: '>=1.0.0' }
+
+form:
+  validation: loose
+  fields:
+    enabled:
+      type: toggle
+      label: PLUGIN_ADMIN.PLUGIN_STATUS
+      highlight: 1
+      default: 0
+      options:
+        1: PLUGIN_ADMIN.ENABLED
+        0: PLUGIN_ADMIN.DISABLED
+      validate:
+        type: bool
+
+    replace_pickers:
+      type: selectize
+      label: PLUGIN_MEDIAMANAGER.REPLACE_PICKERS
+      help: PLUGIN_MEDIAMANAGER.REPLACE_PICKERS_HELP
+      default: [mediapicker, filepicker]
+      validate:
+        type: commalist
+
+    max_upload_mb:
+      type: number
+      label: PLUGIN_MEDIAMANAGER.MAX_UPLOAD
+      help: PLUGIN_MEDIAMANAGER.MAX_UPLOAD_HELP
+      default: 256
+      validate:
+        type: int
+        min: 1
+        max: 4096

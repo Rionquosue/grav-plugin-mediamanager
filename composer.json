@@ -1,0 +1,24 @@
+{
+  "name": "rionquosue/grav-plugin-mediamanager",
+  "type": "grav-plugin",
+  "description": "A Media Manager page for Admin2 with drag and drop moves, multi-select, bulk rename, EXIF editing and a fuller media picker.",
+  "keywords": ["plugin", "media", "admin"],
+  "homepage": "https://github.com/Rionquosue/grav-addon-mediamanager",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Rionquosue",
+      "homepage": "https://github.com/Rionquosue",
+      "role": "Developer"
+    }
+  ],
+  "require": {
+    "php": ">=8.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "Grav\\Plugin\\MediaManager\\": "classes/"
+    },
+    "classmap": ["mediamanager.php"]
+  }
+}

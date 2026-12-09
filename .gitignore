@@ -1,0 +1,6 @@
+# AI tool directories: never commit
+.claude/
+.playwright-mcp/
+# Test output
+tests/e2e/output/
+node_modules/
