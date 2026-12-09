@@ -1,3 +1,9 @@
+# v0.1.7
+## 12/09/2026
+
+1. [](#bugfix)
+    * Chosen-media tiles no longer spill over the field's label or under the page sidebar when many files are chosen: they sit in a five-column grid that shrinks to fit (three or two columns in narrow fields)
+
 # v0.1.6
 ## 12/09/2026
 
