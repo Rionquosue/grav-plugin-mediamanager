@@ -1,3 +1,11 @@
+# v0.1.6
+## 12/09/2026
+
+1. [](#improved)
+    * Chosen-media tiles show at most five per row, then wrap to a new row, and the field no longer grows wider than the space it sits in
+1. [](#bugfix)
+    * Files added to a media field from a source it didn't already hold (for example library files added to a field with only page files) show their thumbnails instead of a file-type placeholder
+
 # v0.1.5
 ## 12/09/2026
 
