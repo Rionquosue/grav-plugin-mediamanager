@@ -104,6 +104,14 @@ Double-click a file, or select files and press **Select**. The field stores the 
 
 So existing pages and templates keep working. A `filepicker` whose `accept` asks for files that aren't media (`.yaml`, say) keeps Admin2's own field.
 
+**Select media.** Admin2's own `media` field (a file from the page, the site library or a URL, such as Wingspread's **Background Override**) gets the same treatment: its **Select media** window is the full Media Manager, with filters, the folder path, file actions and the preview. Switches at the top choose the source the field's `sources` allow:
+
+- **This page**: the page's own files, saved as the file name;
+- **Media library**: the site library, starting in the field's `folder`, saved as `media://folder/file.jpg`;
+- **URL**: an address on another site, with a preview, saved as typed.
+
+The field shows a thumbnail for each value, whichever source it came from. A `multiple` field keeps its order, and **‹** and **›** move a file earlier or later.
+
 ## Configuration
 
 ```yaml
@@ -112,6 +120,7 @@ enabled: true
 replace_pickers:
   - mediapicker
   - filepicker
+  - media
 # Largest file one upload may send, in megabytes.
 max_upload_mb: 256
 ```

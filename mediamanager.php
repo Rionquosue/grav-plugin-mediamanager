@@ -93,7 +93,7 @@ class MediaManagerPlugin extends Plugin
      */
     public function onApiBlueprintResolved(Event $event): void
     {
-        $replace = array_values(array_filter(array_map('strval', (array) $this->config->get('plugins.mediamanager.replace_pickers', ['mediapicker', 'filepicker']))));
+        $replace = array_values(array_filter(array_map('strval', (array) $this->config->get('plugins.mediamanager.replace_pickers', ['mediapicker', 'filepicker', 'media']))));
         if ($replace === [] || !is_array($event['fields'] ?? null)) {
             return;
         }

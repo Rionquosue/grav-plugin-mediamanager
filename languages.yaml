@@ -2,6 +2,6 @@ en:
   PLUGIN_MEDIAMANAGER:
     MENU: 'Media Manager'
     REPLACE_PICKERS: 'Replace picker fields'
-    REPLACE_PICKERS_HELP: 'Blueprint field types that open the Media Manager picker instead of the built-in one. A filepicker that accepts non-media files (.yaml, say) keeps the built-in field.'
+    REPLACE_PICKERS_HELP: 'Blueprint field types that open the Media Manager picker instead of the built-in one. media is Admin2''s own media field, whose Select media window becomes the full Media Manager. A filepicker that accepts non-media files (.yaml, say) keeps the built-in field.'
     MAX_UPLOAD: 'Largest upload (MB)'
     MAX_UPLOAD_HELP: 'The largest file one upload may send, in megabytes.'

@@ -1,7 +1,7 @@
 name: Media Manager
 slug: mediamanager
 type: plugin
-version: 0.1.1
+version: 0.1.2
 description: A Media Manager page for Admin2 with drag and drop moves, multi-select, bulk rename, EXIF editing, a media player in the preview pane, and a fuller media picker for page and theme fields.
 icon: photo
 author:
@@ -36,7 +36,7 @@ form:
       type: selectize
       label: PLUGIN_MEDIAMANAGER.REPLACE_PICKERS
       help: PLUGIN_MEDIAMANAGER.REPLACE_PICKERS_HELP
-      default: [mediapicker, filepicker]
+      default: [mediapicker, filepicker, media]
       validate:
         type: commalist
 

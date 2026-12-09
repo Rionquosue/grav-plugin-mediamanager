@@ -603,6 +603,17 @@ test('plugin swaps picker field types at any depth', function () {
         ['type' => 'filepicker', 'accept' => '.json'],
     ], ['mediapicker', 'filepicker'], '', 0, ['jpg', 'mp4', 'png']);
     eq(array_column($both, 'type'), ['mediamanager-picker', 'mediamanager-picker', 'filepicker', 'filepicker']);
+    // Admin2's own media field keeps its sources and multiple flag for the picker to use.
+    $media = \Grav\Plugin\MediaManagerPlugin::swapPickers([
+        ['type' => 'media', 'sources' => ['page', 'site', 'url'], 'multiple' => true, 'folder' => 'media://samples'],
+    ], ['mediapicker', 'filepicker', 'media'], '', 0, ['jpg']);
+    eq($media[0]['type'], 'mediamanager-picker');
+    eq($media[0]['mm_type'], 'media');
+    eq($media[0]['sources'], ['page', 'site', 'url']);
+    eq($media[0]['multiple'], true);
+    eq($media[0]['folder'], 'media://samples');
+    $kept = \Grav\Plugin\MediaManagerPlugin::swapPickers([['type' => 'media']], ['mediapicker', 'filepicker'], '');
+    eq($kept[0]['type'], 'media');
 });
 
 // ----------------------------------------------------------------------

@@ -1,3 +1,12 @@
+# v0.1.2
+## 12/09/2026
+
+1. [](#new)
+    * Admin2's **Select media** window (the `media` field, used for things like a page background) now opens the full Media Manager, with **This page**, **Media library** and **URL** sources; values are saved in the same format as before
+    * `media` added to the default `replace_pickers` list
+1. [](#improved)
+    * Media fields show a thumbnail for page files, library files and URLs, and fields that take several files can be reordered with ‹ ›
+
 # v0.1.1
 ## 12/09/2026
 

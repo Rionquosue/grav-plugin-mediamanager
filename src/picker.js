@@ -1,7 +1,12 @@
 // mediamanager-picker: stands in for the blueprint picker fields named in the
-// plugin's `replace_pickers` setting. It keeps their value format (a file name
-// relative to the field's folder, or a list of them with `multiple`) and
-// opens a compact Media Manager to choose, upload, move and rename.
+// plugin's `replace_pickers` setting. It keeps their value format and opens a
+// compact Media Manager to choose, upload, move and rename.
+//
+//   mediapicker / filepicker  a file name relative to the field's folder, or a
+//                             list of them with `multiple`
+//   media (Admin2's field)    a file of the page (its name), a site library
+//                             file (`media://path`) or a URL, from the field's
+//                             `sources`; a list with `multiple`, in order
 
 import { defineBrowser, gravApi, toast, esc } from './browser.js';
 import { rootForField, within } from './core.js';
@@ -32,7 +37,29 @@ dialog[open] { display:flex; flex-direction:column; }
 .df { display:flex; align-items:center; gap:.5rem; padding:.6rem 1rem; border-top:1px solid var(--border,#ddd); }
 .df .info { flex:1; color:var(--muted-foreground,#71717a); font-size:.9em; }
 .x { border:0; background:none; font-size:1.3rem; cursor:pointer; color:inherit; }
+.chip .mv { padding:.1rem .2rem; font-size:.85rem; }
+.chip .mv:disabled { opacity:.3; cursor:default; }
+.chip .ext { display:grid; place-items:center; font-size:.6rem; font-weight:600; color:var(--muted-foreground,#71717a); }
+.dh .title { display:flex; align-items:center; gap:1rem; }
+.tabs { display:inline-flex; gap:2px; padding:2px; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--muted,#f4f4f5); font-weight:400; }
+.tabs button { border:0; background:none; padding:.3rem .7rem; border-radius:calc(var(--radius,.5rem) - 2px); font:inherit; font-size:.9em; color:inherit; cursor:pointer; }
+.tabs button[aria-selected=true] { background:var(--card,#fff); box-shadow:0 1px 2px rgba(0,0,0,.12); font-weight:600; }
+.tabs button:disabled { opacity:.45; cursor:default; }
+.urlpane { display:flex; flex-direction:column; gap:.6rem; max-width:640px; }
+.urlpane[hidden] { display:none; }
+.media-dialog .db { display:flex; flex-direction:column; overflow:hidden; }
+.media-dialog .db mm-browser { flex:1; min-height:0; }
+.urlpane input { padding:.5rem .7rem; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--background,var(--card,#fff)); color:inherit; font:inherit; }
+.urlpane img { max-width:100%; max-height:360px; object-fit:contain; border-radius:var(--radius,.5rem); background:var(--muted,#f4f4f5); }
+.urlpane p { margin:0; color:var(--muted-foreground,#71717a); font-size:.9em; }
 `;
+
+const MEDIA_SOURCES = ['page', 'site', 'url'];
+const SOURCE_LABELS = { page: 'This page', site: 'Media library', url: 'URL' };
+const IMAGE_EXT = /\.(jpe?g|png|gif|webp|avif|svg|bmp)(\?|#|$)/i;
+const isUrl = (v) => /^(https?:)?\/\//i.test(v) || v.startsWith('data:');
+const isLibrary = (v) => v.startsWith('media://');
+const encPath = (p) => p.split('/').map(encodeURIComponent).join('/');
 
 /** The page being edited, from Admin2's URL (/admin/pages/<route>). */
 function pageRoute() {
@@ -81,6 +108,21 @@ class MediaManagerPicker extends HTMLElement {
         return !!this._field?.multiple;
     }
 
+    /** Standing in for Admin2's `media` field (page, library and URL sources). */
+    get isMedia() {
+        return this._field?.mm_type === 'media';
+    }
+
+    _sources() {
+        const s = Array.isArray(this._field?.sources) ? this._field.sources.filter((x) => MEDIA_SOURCES.includes(x)) : [];
+        return s.length ? s : MEDIA_SOURCES;
+    }
+
+    /** The library folder a `media` field starts in (its `folder`, inside user://media). */
+    _libraryFolder() {
+        return String(this._field?.folder ?? '').trim().replace(/^media:\/\//, '').replace(/^user:\/\/media\/?/, '').replace(/^\/+|\/+$/g, '');
+    }
+
     connectedCallback() {
         this._render();
     }
@@ -101,6 +143,7 @@ class MediaManagerPicker extends HTMLElement {
     _values() {
         const v = this._value;
         if (Array.isArray(v)) return v.filter(Boolean).map(String);
+        if (this.isMedia && this.multiple && typeof v === 'string') return v.split(',').map((x) => x.trim()).filter(Boolean);
         return v ? [String(v)] : [];
     }
 
@@ -111,7 +154,45 @@ class MediaManagerPicker extends HTMLElement {
         this._render();
     }
 
+    /** Base URLs of the page's folder and the site library, for a `media` field's thumbnails. */
+    async _ensureMediaUrls() {
+        if (this._mediaUrls) return;
+        this._mediaUrls = { page: '', site: '' };
+        const route = pageRoute();
+        const want = this._values();
+        const jobs = [];
+        if (route && want.some((v) => !isUrl(v) && !isLibrary(v))) {
+            jobs.push(gravApi().get('/mediamanager/list', { params: { root: `page:${route}`, path: '' } }).then((d) => { this._mediaUrls.page = d.base_url || ''; }).catch(() => {}));
+        }
+        if (want.some(isLibrary)) {
+            jobs.push(gravApi().get('/mediamanager/list', { params: { root: 'media', path: '' } }).then((d) => { this._mediaUrls.site = d.base_url || ''; }).catch(() => {}));
+        }
+        if (!jobs.length) return;
+        await Promise.all(jobs);
+        this._render();
+    }
+
+    _mediaUrl(v) {
+        if (isUrl(v)) return v;
+        const u = this._mediaUrls || {};
+        if (isLibrary(v)) return u.site ? `${u.site}/${encPath(v.slice(8))}` : '';
+        return u.page ? `${u.page}/${encPath(v)}` : '';
+    }
+
+    _mediaLabel(v) {
+        if (isLibrary(v)) return v.slice(8);
+        if (isUrl(v)) {
+            try {
+                return new URL(v, location.href).pathname.split('/').pop() || v;
+            } catch {
+                return v;
+            }
+        }
+        return v;
+    }
+
     async _ensureBaseUrl() {
+        if (this.isMedia) return this._ensureMediaUrls();
         const t = this.target();
         if (!t || this._baseUrl !== null) return;
         this._baseUrl = '';
@@ -134,28 +215,49 @@ class MediaManagerPicker extends HTMLElement {
     _render() {
         if (!this._field) return;
         const vals = this._values();
-        const t = this.target();
-        if (vals.length && this._baseUrl === null) this._ensureBaseUrl();
+        const media = this.isMedia;
+        const t = media ? null : this.target();
+        const canOpen = media ? this._sources().some((s) => s !== 'page' || pageRoute()) : !!t;
+        if (vals.length && (media ? !this._mediaUrls : this._baseUrl === null)) this._ensureBaseUrl();
         const keepDialog = this._dialog;
+        const many = media && this.multiple && vals.length > 1;
+        const chip = (v, i) => {
+            const url = media ? this._mediaUrl(v) : this._url(v);
+            const label = media ? this._mediaLabel(v) : v;
+            const img = url && (IMAGE_EXT.test(v) || (media && isUrl(v))) && this._field.preview_images !== false;
+            const ext = (label.split('?')[0].split('.').pop() || '').toUpperCase().slice(0, 4);
+            const thumb = img ? `<img src="${esc(url)}" alt="" data-thumb>` : `<span class="ph ext">${esc(ext)}</span>`;
+            const move = many ? `<button type="button" class="mv" data-move="${i}:-1" aria-label="Move earlier"${i === 0 ? ' disabled' : ''}>‹</button><button type="button" class="mv" data-move="${i}:1" aria-label="Move later"${i === vals.length - 1 ? ' disabled' : ''}>›</button>` : '';
+            return `<div class="chip">${thumb}<span title="${esc(v)}">${esc(label)}</span>${move}<button type="button" data-remove="${i}" aria-label="Remove ${esc(label)}">×</button></div>`;
+        };
+        const emptyText = media ? 'No media chosen.' : t ? 'No file chosen.' : 'Save the page first to add its media.';
         this.shadowRoot.innerHTML = `<style>${PICKER_STYLE}</style>
-${vals.length ? `<div class="chips">${vals.map((v, i) => {
-            const url = this._url(v);
-            const img = url && /\.(jpe?g|png|gif|webp|avif|svg|bmp)$/i.test(v) && this._field.preview_images !== false;
-            return `<div class="chip">${img ? `<img src="${esc(url)}" alt="">` : '<span class="ph"></span>'}<span title="${esc(v)}">${esc(v)}</span><button type="button" data-remove="${i}" aria-label="Remove ${esc(v)}">×</button></div>`;
-        }).join('')}</div>` : `<div class="empty">${t ? 'No file chosen.' : 'Save the page first to add its media.'}</div>`}
-<div class="row"><button type="button" class="btn" data-open${t ? '' : ' disabled'}>Browse media…</button>${vals.length ? '<button type="button" class="btn" data-clear>Clear</button>' : ''}</div>`;
+${vals.length ? `<div class="chips">${vals.map(chip).join('')}</div>` : `<div class="empty">${emptyText}</div>`}
+<div class="row"><button type="button" class="btn" data-open${canOpen ? '' : ' disabled'}>${media ? (this.multiple ? 'Add media…' : vals.length ? 'Change…' : 'Select media…') : 'Browse media…'}</button>${vals.length ? '<button type="button" class="btn" data-clear>Clear</button>' : ''}</div>`;
         if (keepDialog) this.shadowRoot.appendChild(keepDialog);
         this.shadowRoot.querySelector('[data-open]').addEventListener('click', () => this._openDialog());
         this.shadowRoot.querySelector('[data-clear]')?.addEventListener('click', () => this._emit(this.multiple ? [] : ''));
+        for (const img of this.shadowRoot.querySelectorAll('img[data-thumb]')) {
+            img.addEventListener('error', () => img.replaceWith(Object.assign(document.createElement('span'), { className: 'ph' })), { once: true });
+        }
         for (const b of this.shadowRoot.querySelectorAll('[data-remove]')) {
             b.addEventListener('click', () => {
                 const next = vals.filter((_, i) => i !== +b.dataset.remove);
                 this._emit(this.multiple ? next : '');
             });
         }
+        for (const b of this.shadowRoot.querySelectorAll('[data-move]')) {
+            b.addEventListener('click', () => {
+                const [i, d] = b.dataset.move.split(':').map(Number);
+                const next = [...vals];
+                [next[i], next[i + d]] = [next[i + d], next[i]];
+                this._emit(next);
+            });
+        }
     }
 
     _openDialog() {
+        if (this.isMedia) return this._openMediaDialog();
         const t = this.target();
         if (!t || this._dialog) return;
         const d = document.createElement('dialog');
@@ -188,6 +290,108 @@ ${vals.length ? `<div class="chips">${vals.map((v, i) => {
         this._dialog = d;
         this.shadowRoot.appendChild(d);
         d.showModal();
+    }
+
+    /**
+     * Admin2's "Select media" window, as the full Media Manager: one source at
+     * a time (this page, the site library or a URL), switched at the top.
+     */
+    _openMediaDialog() {
+        if (this._dialog) return;
+        const route = pageRoute();
+        const sources = this._sources();
+        const usable = (s) => s !== 'page' || !!route;
+        const first = this._values()[0];
+        const fromValue = first ? (isUrl(first) ? 'url' : isLibrary(first) ? 'site' : 'page') : null;
+        let source = [fromValue, 'page', 'site', 'url'].find((s) => s && sources.includes(s) && usable(s));
+        const tabs = sources.length > 1
+            ? `<span class="tabs" role="tablist">${sources.map((s) => `<button type="button" role="tab" data-src="${s}"${usable(s) ? '' : ' disabled title="Save the page first to use its media"'}>${SOURCE_LABELS[s]}</button>`).join('')}</span>`
+            : '';
+        const d = document.createElement('dialog');
+        d.className = 'media-dialog';
+        d.innerHTML = `<div class="dh"><span class="title"><span>${esc(this._field.label ? `${this._field.label}: select media` : 'Select media')}</span>${tabs}</span><button class="x" type="button" data-close aria-label="Close">×</button></div>
+<div class="db"><div class="urlpane" hidden><label for="mm-url">Address of an image or file</label><input id="mm-url" type="url" placeholder="https://example.com/picture.jpg" autocomplete="off"><img alt="" hidden><p>The address is saved as it is; nothing is uploaded.</p></div></div>
+<div class="df"><span class="info"></span><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" data-pick disabled>Select</button></div>`;
+        const browser = document.createElement('mm-browser');
+        browser.setAttribute('mode', 'picker');
+        browser.api = gravApi();
+        browser.multiple = this.multiple;
+        browser.accept = Array.isArray(this._field.accept) ? this._field.accept : this._field.accept ? [this._field.accept] : [];
+        d.querySelector('.db').appendChild(browser);
+        const urlPane = d.querySelector('.urlpane');
+        const urlInput = urlPane.querySelector('input');
+        const urlImg = urlPane.querySelector('img');
+        const pickBtn = d.querySelector('[data-pick]');
+        const info = d.querySelector('.info');
+        const selectedFiles = () => browser.selectedItems().filter((i) => !i.isFolder);
+        const update = () => {
+            pickBtn.disabled = source === 'url' ? !isUrl(urlInput.value.trim()) : selectedFiles().length === 0;
+        };
+        const show = (s, first = false) => {
+            source = s;
+            for (const b of d.querySelectorAll('[data-src]')) b.setAttribute('aria-selected', String(b.dataset.src === s));
+            const url = s === 'url';
+            urlPane.hidden = !url;
+            browser.style.display = url ? 'none' : '';
+            info.textContent = url
+                ? 'Type the address of a file on another site.'
+                : `${this.multiple ? 'Select one or more files.' : 'Select a file.'} Double-click picks at once. Drop files anywhere to upload them here.`;
+            if (first && s !== 'url') { /* the browser loads its starting folder itself */ } else if (s === 'page') browser.open({ root: `page:${route}`, path: '', base: '' });
+            else if (s === 'site') browser.open({ root: 'media', path: this._libraryFolder(), base: '' });
+            else urlInput.focus();
+            update();
+        };
+        browser.root = source === 'page' ? `page:${route}` : 'media';
+        browser.path = source === 'site' ? this._libraryFolder() : '';
+        browser.base = '';
+        for (const b of d.querySelectorAll('[data-src]')) b.addEventListener('click', () => { if (b.dataset.src !== source) show(b.dataset.src); });
+        browser.addEventListener('mm-select', update);
+        browser.addEventListener('mm-pick', (e) => this._pickMedia(source, e.detail.items));
+        urlInput.addEventListener('input', () => {
+            const v = urlInput.value.trim();
+            urlImg.hidden = !(isUrl(v) && IMAGE_EXT.test(v));
+            if (!urlImg.hidden) urlImg.src = v;
+            update();
+        });
+        urlInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !pickBtn.disabled) {
+                e.preventDefault();
+                pickBtn.click();
+            }
+        });
+        urlImg.addEventListener('error', () => { urlImg.hidden = true; });
+        pickBtn.addEventListener('click', () => {
+            if (source === 'url') this._pickValues([urlInput.value.trim()]);
+            else this._pickMedia(source, selectedFiles());
+        });
+        for (const c of d.querySelectorAll('[data-close]')) c.addEventListener('click', () => this._closeDialog());
+        d.addEventListener('cancel', (e) => {
+            if (browser.shadowRoot?.querySelector('.menu,.backdrop,.viewer,.dd-panel')) e.preventDefault();
+            else this._closeDialog();
+        });
+        d.addEventListener('close', () => this._closeDialog());
+        this._dialog = d;
+        this.shadowRoot.appendChild(d);
+        d.showModal();
+        show(source, true);
+    }
+
+    _pickMedia(source, items) {
+        const files = items.filter((i) => !i.isFolder);
+        if (!files.length) return;
+        this._pickValues(files.map((f) => (source === 'site' ? `media://${f.path}` : f.path)));
+    }
+
+    _pickValues(vals) {
+        if (!vals.length) return;
+        if (this.multiple) {
+            const cur = this._values();
+            this._emit([...cur, ...vals.filter((v) => !cur.includes(v))]);
+        } else {
+            this._emit(vals[0]);
+        }
+        this._mediaUrls = null;
+        this._closeDialog();
     }
 
     _closeDialog() {

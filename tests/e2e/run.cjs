@@ -113,6 +113,14 @@ form:
               folder: user://media/${E2E}
               multiple: true
               preview_images: true
+            header.background_override:
+              type: media
+              label: Background Override
+              sources: [page, site, url]
+            header.slides:
+              type: media
+              label: Slides
+              multiple: true
 `);
 }
 
@@ -790,6 +798,45 @@ async function liveInstances(page, cdp, expr) {
             await field.locator('.chip').nth(2).waitFor();
             const v2 = await field.evaluate((el) => el.value);
             check(v2[2] === 'packed/pk-ocean-v2.jpg', `subfolder value is relative: ${v2[2]}`);
+        });
+
+        await step("9. Admin2's media field: Select media is the full Media Manager with page, library and URL sources", async () => {
+            const imgsOk = (field) => field.evaluate((el) => [...el.shadowRoot.querySelectorAll('.chip')].map((c) => {
+                const im = c.querySelector('img');
+                return !!im && im.complete && im.naturalWidth > 0;
+            }));
+            check(await page.locator('grav-mediamanager--mediamanager-picker').nth(1).locator('.mv').count() === 0, 'mediapicker chips have no reorder arrows');
+            const bg = page.locator('grav-mediamanager--mediamanager-picker').nth(2);
+            check(await bg.evaluate((el) => el.field.mm_type) === 'media', 'the media field is replaced');
+            await bg.getByText('Select media').click();
+            const pm = bg.locator('mm-browser');
+            await pm.locator('.tile[data-path="sunset.jpg"]').waitFor();
+            check(await bg.locator('[data-src=page]').getAttribute('aria-selected') === 'true', 'starts on This page');
+            check(await pm.locator('.filters').isVisible() && await pm.locator('.opsbar').isVisible() && await pm.locator('aside.preview').isVisible(), 'filters, file actions and preview are all there');
+            await bg.locator('[data-src=site]').click();
+            await pm.locator(`.tile[data-path="${E2E}"]`).dblclick();
+            await pm.locator(`.tile[data-path="${E2E}/ocean.jpg"]`).click();
+            await bg.locator('.df [data-pick]').click();
+            await bg.locator('.chip img').waitFor();
+            check(await bg.evaluate((el) => el.value) === `media://${E2E}/ocean.jpg`, 'a library file is saved as media://');
+            await until(async () => (await imgsOk(bg)).every(Boolean), 'library thumbnail loads');
+
+            const slides = page.locator('grav-mediamanager--mediamanager-picker').nth(3);
+            await slides.getByText('Add media').click();
+            await slides.locator('mm-browser .tile[data-path="sunset.jpg"]').dblclick();
+            await slides.locator('.chip').first().waitFor();
+            await slides.getByText('Add media').click();
+            await slides.locator('mm-browser .tile').first().waitFor();
+            await slides.locator('[data-src=url]').click();
+            const url = `${BASE}/user/media/${E2E}/ocean.jpg`;
+            await slides.locator('.urlpane input').fill(url);
+            await slides.locator('.df [data-pick]').click();
+            await slides.locator('.chip').nth(1).waitFor();
+            check(JSON.stringify(await slides.evaluate((el) => el.value)) === JSON.stringify(['sunset.jpg', url]), 'page file and URL are added in order');
+            await until(async () => { const ok = await imgsOk(slides); return ok.length === 2 && ok.every(Boolean); }, 'page and URL thumbnails load');
+            await slides.locator('[data-move="0:1"]').click();
+            check(JSON.stringify(await slides.evaluate((el) => el.value)) === JSON.stringify([url, 'sunset.jpg']), 'reordered');
+            await page.screenshot({ path: path.join(OUT, 'media-field.png') });
         });
 
         await step('9. no leaks: the picker opened and closed 25 times', async () => {
