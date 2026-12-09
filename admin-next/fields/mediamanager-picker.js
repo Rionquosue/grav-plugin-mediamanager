@@ -2030,7 +2030,13 @@ const PICKER_STYLE = `
 .chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:.5rem; margin-bottom:.5rem; max-width:760px; }
 .chip { position:relative; display:flex; flex-direction:column; gap:.3rem; min-width:0; padding:.3rem; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--card,#fff); }
 .chip .sq { position:relative; aspect-ratio:1; border-radius:4px; overflow:hidden; background:var(--muted,#f4f4f5); }
-.chip img, .chip .ph { display:block; width:100%; height:100%; object-fit:cover; }
+.chip img, .chip .ph { display:block; width:100%; height:100%; object-fit:contain; }
+.chip img { cursor:zoom-in; }
+dialog.viewer { width:auto; height:auto; max-width:none; max-height:none; padding:0; border:0; background:transparent; overflow:visible; cursor:zoom-out; }
+dialog.viewer[open] { display:block; }
+dialog.viewer::backdrop { background:rgba(0,0,0,.82); }
+dialog.viewer img { display:block; max-width:94vw; max-height:92vh; object-fit:contain; border-radius:4px; }
+dialog.viewer figcaption { color:#fff; text-align:center; font-size:.9em; margin-top:.5rem; }
 .chip > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.8em; text-align:center; }
 .chip button { position:absolute; border:0; cursor:pointer; color:#fff; background:rgba(0,0,0,.55); font-size:.95rem; line-height:1; width:1.6rem; height:1.6rem; border-radius:999px; display:grid; place-items:center; padding:0; }
 .chip button:hover { background:rgba(0,0,0,.8); }
@@ -2143,6 +2149,20 @@ class MediaManagerPicker extends HTMLElement {
 
     disconnectedCallback() {
         this._closeDialog();
+        this._viewer?.close();
+    }
+
+    /** Large view of a chosen image; a click or tap anywhere, or Escape, closes it. */
+    _openViewer(src, label) {
+        this._viewer?.remove();
+        const v = document.createElement('dialog');
+        v.className = 'viewer';
+        v.innerHTML = `<figure style="margin:0"><img src="${esc(src)}" alt="${esc(label)}"><figcaption>${esc(label)}</figcaption></figure>`;
+        v.addEventListener('click', () => v.close());
+        v.addEventListener('close', () => { v.remove(); if (this._viewer === v) this._viewer = null; });
+        this.shadowRoot.appendChild(v);
+        this._viewer = v;
+        v.showModal();
     }
 
     /** Root and base folder for this field, or null when there isn't one (a page not saved yet). */
@@ -2253,6 +2273,7 @@ ${vals.length ? `<div class="chips">${vals.map(chip).join('')}</div>` : `<div cl
         this.shadowRoot.querySelector('[data-clear]')?.addEventListener('click', () => this._emit(this.multiple ? [] : ''));
         for (const img of this.shadowRoot.querySelectorAll('img[data-thumb]')) {
             img.addEventListener('error', () => img.replaceWith(Object.assign(document.createElement('span'), { className: 'ph' })), { once: true });
+            img.addEventListener('click', () => this._openViewer(img.src, img.closest('.chip').querySelector(':scope > span').textContent));
         }
         for (const b of this.shadowRoot.querySelectorAll('[data-remove]')) {
             b.addEventListener('click', () => {

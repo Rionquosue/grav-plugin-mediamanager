@@ -839,6 +839,16 @@ async function liveInstances(page, cdp, expr) {
             const tiles = await slides.evaluate((el) => [...el.shadowRoot.querySelectorAll('.chip .sq')].map((q) => q.getBoundingClientRect()));
             check(tiles.length === 2 && tiles.every((r) => r.width >= 90 && Math.abs(r.width - r.height) < 1.5), `selected media are square tiles: ${tiles.map((r) => `${Math.round(r.width)}x${Math.round(r.height)}`)}`);
             check(Math.abs(tiles[0].top - tiles[1].top) < 1 && tiles[1].left > tiles[0].right, 'tiles sit side by side in a grid');
+            check(await slides.evaluate((el) => [...el.shadowRoot.querySelectorAll('.chip img')].every((i) => getComputedStyle(i).objectFit === 'contain')), 'tile images are fitted, not cropped');
+            await slides.locator('.chip img').first().click();
+            const viewer = slides.locator('dialog.viewer[open] img');
+            await viewer.waitFor();
+            const vb = await viewer.boundingBox();
+            check(vb && Math.max(vb.width, vb.height) > 300, `clicking a tile opens a large view: ${vb && `${Math.round(vb.width)}x${Math.round(vb.height)}`}`);
+            await page.screenshot({ path: path.join(OUT, 'media-field-viewer.png') });
+            await viewer.click();
+            await until(async () => (await slides.locator('dialog.viewer').count()) === 0, 'clicking the large view closes it');
+            check(JSON.stringify(await slides.evaluate((el) => el.value)) === JSON.stringify([url, 'sunset.jpg']), 'viewing does not change the value');
             await page.screenshot({ path: path.join(OUT, 'media-field.png') });
         });
 
