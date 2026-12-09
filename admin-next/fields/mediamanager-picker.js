@@ -2025,9 +2025,9 @@ defineBrowser();
 const FIELD_TAG = window.__GRAV_FIELD_TAG || 'grav-mediamanager--mediamanager-picker';
 
 const PICKER_STYLE = `
-:host { display:block; font:inherit; color:var(--foreground,#111); }
+:host { display:block; min-width:0; max-width:100%; font:inherit; color:var(--foreground,#111); }
 * { box-sizing:border-box; }
-.chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:.5rem; margin-bottom:.5rem; max-width:760px; }
+.chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(max(90px,calc((100% - 2rem) / 5)),1fr)); gap:.5rem; margin-bottom:.5rem; max-width:760px; }
 .chip { position:relative; display:flex; flex-direction:column; gap:.3rem; min-width:0; padding:.3rem; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--card,#fff); }
 .chip .sq { position:relative; aspect-ratio:1; border-radius:4px; overflow:hidden; background:var(--muted,#f4f4f5); }
 .chip img, .chip .ph { display:block; width:100%; height:100%; object-fit:contain; }
@@ -2188,19 +2188,21 @@ class MediaManagerPicker extends HTMLElement {
         this._render();
     }
 
-    /** Base URLs of the page's folder and the site library, for a `media` field's thumbnails. */
+    /** Base URLs of the page's folder and the site library, for a `media` field's thumbnails.
+     *  Each is fetched the first time a value needs it, so files added later from another source get thumbnails too. */
     async _ensureMediaUrls() {
-        if (this._mediaUrls) return;
-        this._mediaUrls = { page: '', site: '' };
+        this._mediaUrls ??= { page: '', site: '' };
+        this._mediaAsked ??= new Set();
         const route = pageRoute();
         const want = this._values();
         const jobs = [];
-        if (route && want.some((v) => !isUrl(v) && !isLibrary(v))) {
-            jobs.push(gravApi().get('/mediamanager/list', { params: { root: `page:${route}`, path: '' } }).then((d) => { this._mediaUrls.page = d.base_url || ''; }).catch(() => {}));
-        }
-        if (want.some(isLibrary)) {
-            jobs.push(gravApi().get('/mediamanager/list', { params: { root: 'media', path: '' } }).then((d) => { this._mediaUrls.site = d.base_url || ''; }).catch(() => {}));
-        }
+        const fetch = (key, root) => {
+            if (this._mediaAsked.has(key)) return;
+            this._mediaAsked.add(key);
+            jobs.push(gravApi().get('/mediamanager/list', { params: { root, path: '' } }).then((d) => { this._mediaUrls[key] = d.base_url || ''; }).catch(() => {}));
+        };
+        if (route && want.some((v) => !isUrl(v) && !isLibrary(v))) fetch('page', `page:${route}`);
+        if (want.some(isLibrary)) fetch('site', 'media');
         if (!jobs.length) return;
         await Promise.all(jobs);
         this._render();
@@ -2252,7 +2254,7 @@ class MediaManagerPicker extends HTMLElement {
         const media = this.isMedia;
         const t = media ? null : this.target();
         const canOpen = media ? this._sources().some((s) => s !== 'page' || pageRoute()) : !!t;
-        if (vals.length && (media ? !this._mediaUrls : this._baseUrl === null)) this._ensureBaseUrl();
+        if (vals.length && (media || this._baseUrl === null)) this._ensureBaseUrl();
         const keepDialog = this._dialog;
         const many = media && this.multiple && vals.length > 1;
         const chip = (v, i) => {
@@ -2425,7 +2427,6 @@ ${vals.length ? `<div class="chips">${vals.map(chip).join('')}</div>` : `<div cl
         } else {
             this._emit(vals[0]);
         }
-        this._mediaUrls = null;
         this._closeDialog();
     }
 
