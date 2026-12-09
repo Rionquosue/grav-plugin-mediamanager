@@ -186,7 +186,7 @@ async function selected(mm) {
     return mm.locator('.tile.sel').evaluateAll((els) => els.map((e) => e.dataset.path));
 }
 
-/** HTML5 drag with real mouse moves, so drag-only targets (the trash) can appear. */
+/** HTML5 drag with real mouse moves, as a person would. */
 async function drag(page, from, to, { pos } = {}) {
     await from.scrollIntoViewIfNeeded();
     await from.hover();
@@ -267,21 +267,72 @@ async function liveInstances(page, cdp, expr) {
 
         let mm = await openManager(page);
 
-        // 2. Search beside the bar on wide screens, above it on narrow ones.
-        await step('2. search is short beside the bar when wide, stacked above it when narrow', async () => {
+        // 2. Search and filters on their own row; file actions across the top of the navigator frame.
+        await step('2. search and filters have their own row; file actions head the navigator frame', async () => {
             const s = await mm.locator('.search').boundingBox();
-            const b = await mm.locator('.bar').boundingBox();
+            const f = await mm.locator('.filterbar').boundingBox();
+            const ops = await mm.locator('.frame > .opsbar').boundingBox();
+            const pane = await mm.locator('.frame > .gridpane').boundingBox();
+            const frame = await mm.locator('.frame').boundingBox();
             check(s.width <= 215, `search is ${s.width}px wide`);
-            check(Math.abs(s.y - b.y) < b.height, 'search sits in the bar row');
+            check(Math.abs(s.y - f.y) < f.height, 'search sits in the filter row');
+            check(ops.y > f.y + f.height, 'file actions are below the filter row');
+            check(Math.abs(ops.y - frame.y) < 3 && ops.y + ops.height <= pane.y + 1, 'file actions run across the top of the frame, above the grid');
+            check(Math.abs(ops.width - frame.width) < 3, 'file action row spans the frame');
+            for (const act of ['upload', 'newfolder', 'move', 'rename', 'bulkrename', 'delete', 'selectall', 'deselect']) {
+                check(await mm.locator(`.opsbar [data-act=${act}]`).count() === 1, `${act} is in the frame row`);
+            }
+            for (const act of ['types', 'sortdir', 'view']) {
+                check(await mm.locator(`.filterbar [data-act=${act}]`).count() === 1, `${act} is in the filter row`);
+            }
             await page.setViewportSize({ width: 820, height: 950 });
             await sleep(300);
             const s2 = await mm.locator('.search').boundingBox();
-            const b2 = await mm.locator('.bar').boundingBox();
-            check(s2.y + s2.height <= b2.y + 1, 'search above the bar');
+            const f2 = await mm.locator('.filterbar').boundingBox();
+            check(s2.y + s2.height <= f2.y + 1, 'search above the filters');
             check(s2.width > s.width, 'search widens when stacked');
             await page.screenshot({ path: path.join(OUT, 'narrow.png') });
-            await page.setViewportSize({ width: 1500, height: 950 });
-            await sleep(300);
+            for (const [w, h] of [[1500, 500], [820, 500], [1500, 950]]) {
+                await page.setViewportSize({ width: w, height: h });
+                await sleep(300);
+                const r = await mm.locator('.grid').evaluate((g) => {
+                    const t = g.querySelector('.tile:not(.up)');
+                    const gs = getComputedStyle(g);
+                    // What is actually visible: the grid pane, cut by its frame and by the element itself.
+                    const pane = g.parentElement.getBoundingClientRect();
+                    const frame = g.closest('.frame').getBoundingClientRect();
+                    const host = g.getRootNode().host.getBoundingClientRect();
+                    const visible = Math.min(pane.bottom, frame.bottom - 1, host.bottom) - pane.top;
+                    return { pane: visible, tile: t.offsetHeight, gap: parseFloat(gs.rowGap), pad: parseFloat(gs.paddingTop) + parseFloat(gs.paddingBottom) };
+                });
+                const rows = (r.pane - r.pad + r.gap) / (r.tile + r.gap);
+                check(rows >= 3.95, `${w}x${h}: grid shows ${rows.toFixed(2)} rows`);
+            }
+            await page.screenshot({ path: path.join(OUT, 'layout.png') });
+        });
+
+        await step('2. breadcrumbs: folders with more than one subfolder are dropdowns', async () => {
+            const nav = await mm.locator('.nav').boundingBox();
+            const f = await mm.locator('.filters').boundingBox();
+            const ops = await mm.locator('.opsbar').boundingBox();
+            const pv = await mm.locator('aside.preview').boundingBox();
+            check(f.y + f.height <= nav.y + 1 && nav.y + nav.height <= ops.y + 1, 'filters, then breadcrumbs, then the file toolbar');
+            check(Math.abs(ops.y - pv.y) < 2, `file toolbar level with the preview top (${ops.y} vs ${pv.y})`);
+            const rootDd = mm.locator('.crumbs [data-crumbdd=""]');
+            check(await rootDd.count() === 1, 'the media root (many subfolders) has a dropdown');
+            check(await mm.locator(`.crumbs [data-crumbdd="${E2E}"]`).count() === 0, 'a folder with one subfolder has none');
+            await rootDd.click();
+            const item = mm.locator(`.crumbs .dd-panel button[data-path="${E2E}"]`);
+            await item.waitFor();
+            check(await item.evaluate((b) => b.classList.contains('on')), 'the current branch is marked');
+            await page.keyboard.press('Escape');
+            await until(async () => await mm.locator('.dd-panel').count() === 0, 'Escape closes the folder dropdown');
+            await mm.locator('.crumb[data-path=""]').click();
+            await mm.locator(`.tile[data-path="${E2E}"]`).waitFor();
+            await mm.locator('.crumbs [data-crumbdd=""]').click();
+            await mm.locator(`.crumbs .dd-panel button[data-path="${E2E}"]`).click();
+            await until(async () => await mm.locator(`.crumb[data-path="${E2E}"]`).count() === 1 && await mm.locator('.dd-panel').count() === 0, 'choosing a folder opens it');
+            await tile(mm, `${E2E}/trip`).waitFor();
         });
 
         // 3. Type dropdown with checkboxes.
@@ -333,7 +384,13 @@ async function liveInstances(page, cdp, expr) {
             await page.keyboard.press('Control+d');
             check(await mm.locator('aside.preview').isVisible(), 'preview shown with nothing selected');
             await tile(mm, `${E2E}/clip.webm`).click();
-            const video = mm.locator('aside.preview video');
+            const frame = mm.locator('aside.preview .pv-media');
+            await mm.locator('aside.preview video').waitFor();
+            const box = await frame.boundingBox();
+            check(Math.abs(box.width - box.height) < 2, `preview frame is square: ${box.width}x${box.height}`);
+            check(await mm.locator('aside.preview video').evaluate((v) => v.paused && !v.controls && getComputedStyle(v).objectFit === 'contain'), 'video waits, fitted, until clicked');
+            await frame.click();
+            const video = mm.locator('.viewer video');
             await video.waitFor();
             const t = await video.evaluate(async (v) => {
                 v.muted = true;
@@ -342,7 +399,28 @@ async function liveInstances(page, cdp, expr) {
                 v.pause();
                 return v.currentTime;
             });
-            check(t > 0.5, `video played to ${t}s`);
+            check(t > 0.5, `video played to ${t}s in the viewer`);
+            await page.keyboard.press('Escape');
+            await until(async () => await mm.locator('.viewer').count() === 0, 'Escape closes the viewer');
+            await tile(mm, `${E2E}/desert.jpg`).click();
+            const img = mm.locator('aside.preview .pv-media img');
+            await img.waitFor();
+            check(await img.evaluate((i) => getComputedStyle(i).objectFit === 'contain'), 'image fitted in the frame');
+            const fb = await mm.locator('aside.preview .pv-media').boundingBox();
+            check(Math.abs(fb.width - fb.height) < 2, `image frame is square: ${fb.width}x${fb.height}`);
+            await mm.locator('aside.preview .pv-media').click();
+            const big = mm.locator('.viewer img');
+            await big.waitFor();
+            await until(() => big.evaluate((i) => i.complete && i.naturalWidth > 0), 'viewer image loads');
+            const fit = await big.boundingBox();
+            await big.click();
+            await until(() => mm.locator('.viewer.zoomed').count().then((n) => n === 1), 'clicking the image zooms in');
+            const nat = await big.evaluate((i) => [i.naturalWidth, i.getBoundingClientRect().width]);
+            check(Math.abs(nat[0] - nat[1]) < 2, `zoomed to full size: ${nat}, fit width ${fit.width}`);
+            await big.click();
+            await until(() => mm.locator('.viewer.zoomed').count().then((n) => n === 0), 'clicking again zooms out');
+            await mm.locator('.viewer .vw-close').click();
+            await until(async () => await mm.locator('.viewer').count() === 0, 'close button closes the viewer');
             await tile(mm, `${E2E}/tone.mp3`).click();
             await mm.locator('aside.preview audio').waitFor();
             check(await mm.locator('aside.preview video').count() === 0, 'the video is gone when another file is shown');
@@ -413,11 +491,45 @@ async function liveInstances(page, cdp, expr) {
             check(yaml.indexOf(last) < yaml.indexOf(before[0]), yaml);
         });
 
-        await step('4. dragging onto the trash deletes after a confirm', async () => {
-            await drag(page, tile(mm, `${E2E}/logo.png`), () => mm.locator('.trash'));
+        await step('4. dropping on Delete deletes after a confirm', async () => {
+            check(await mm.locator('.trash').count() === 0, 'there is no separate delete zone');
+            await page.keyboard.press('Control+d');
+            await drag(page, tile(mm, `${E2E}/logo.png`), mm.locator('.opsbar [data-act=delete]'));
             const m = await modal(mm);
             await m.locator('footer .danger').click();
             await until(() => !exists('logo.png'), 'logo.png deleted');
+            await idle(mm);
+        });
+
+        await step('4. dropping on New folder packs the dropped items into a new folder', async () => {
+            fs.copyFileSync(path.join(FIX, 'logo.png'), path.join(MEDIA, 'drop-a.png'));
+            fs.copyFileSync(path.join(FIX, 'logo.png'), path.join(MEDIA, 'drop-b.png'));
+            await mm.evaluate((el) => el.load());
+            await tile(mm, `${E2E}/drop-b.png`).waitFor();
+            await page.keyboard.press('Control+d');
+            await drag(page, tile(mm, `${E2E}/drop-a.png`), mm.locator('.opsbar [data-act=newfolder]'));
+            const m = await modal(mm);
+            await m.locator('input[name=name]').fill('dropped');
+            await m.locator('footer .primary').click();
+            await until(() => exists('dropped/drop-a.png') && !exists('drop-a.png'), 'drop-a.png packed into dropped');
+            check(exists('drop-b.png'), 'only the dropped item moved');
+            await idle(mm);
+        });
+
+        await step('4. dropping on Move opens the folder dialog for the dropped items', async () => {
+            await page.keyboard.press('Control+d');
+            await drag(page, tile(mm, `${E2E}/drop-b.png`), mm.locator('.opsbar [data-act=move]'));
+            const m = await modal(mm);
+            await m.locator(`.tree [data-dest="${E2E}/dropped"]`).click();
+            await m.locator('footer .primary').click();
+            await until(() => exists('dropped/drop-b.png') && !exists('drop-b.png'), 'drop-b.png moved into dropped');
+            await idle(mm);
+            await page.keyboard.press('Control+d');
+            await drag(page, tile(mm, `${E2E}/dropped`), mm.locator('.opsbar [data-act=delete]'));
+            const m2 = await modal(mm);
+            await m2.locator('footer .danger').click();
+            await until(() => !exists('dropped'), 'the dropped folder was deleted by a drop on Delete');
+            await idle(mm);
         });
 
         await step('4. a folder dropped on itself does nothing', async () => {
@@ -577,7 +689,7 @@ async function liveInstances(page, cdp, expr) {
         });
 
         // Leaks in the page.
-        await step('no leaks: 40 folder trips, 20 dialogs, 20 menus, 15 video previews', async () => {
+        await step('no leaks: 40 folder trips, 20 dialogs, 20 menus, 15 video previews and viewers', async () => {
             const cdp = await context.newCDPSession(page);
             await cdp.send('Performance.enable');
             const cycle = async () => {
@@ -602,6 +714,9 @@ async function liveInstances(page, cdp, expr) {
             for (let i = 0; i < 15; i++) {
                 await tile(mm, `${E2E}/clip.webm`).click();
                 await mm.locator('aside.preview video').waitFor();
+                await mm.locator('aside.preview .pv-media').click();
+                await mm.locator('.viewer video').waitFor();
+                await page.keyboard.press('Escape');
                 await tile(mm, `${E2E}/ocean.jpg`).click();
                 await mm.locator('aside.preview img').waitFor();
             }

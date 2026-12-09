@@ -37,13 +37,13 @@ button, input, select, textarea { font:inherit; color:inherit; }
 button { cursor:pointer; }
 .mm { container-type:inline-size; display:flex; flex-direction:column; gap:.6rem; height:100%; min-height:420px; position:relative; }
 /* Toolbar: one row on wide screens with a short search; on narrow ones the search sits on its own row above the management bar. */
-.toolbar { display:grid; grid-template-columns:1fr; gap:.5rem; }
+.filters { display:grid; grid-template-columns:1fr; gap:.5rem; }
 .search { position:relative; }
 .search input { width:100%; padding:.45rem .7rem .45rem 2rem; border:1px solid var(--border,#ddd); border-radius:var(--mm-r); background:var(--card,#fff); }
 .search svg { position:absolute; left:.6rem; top:50%; width:14px; height:14px; transform:translateY(-50%); opacity:.55; }
 .bar { display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; }
 @container (min-width: 900px) {
-  .toolbar { grid-template-columns:minmax(140px,210px) 1fr; align-items:center; }
+  .filters { grid-template-columns:minmax(140px,210px) 1fr; align-items:center; }
 }
 .btn { display:inline-flex; align-items:center; gap:.3rem; padding:.4rem .6rem; border:1px solid var(--border,#ddd); border-radius:var(--mm-r); background:var(--card,#fff); white-space:nowrap; }
 .btn:hover:not(:disabled) { background:var(--accent,#f4f4f5); }
@@ -67,10 +67,24 @@ button { cursor:pointer; }
 .crumb:last-child { color:inherit; font-weight:600; cursor:default; }
 .crumb.over { border-color:var(--primary,#2463eb); background:var(--accent,#f4f4f5); }
 .crumbs .slash { opacity:.45; }
+.crumbs .dd { display:inline-flex; align-items:center; }
+.crumb-dd { border:0; background:none; padding:.15rem .25rem; margin-left:-.1rem; border-radius:calc(var(--mm-r) - 2px); color:var(--muted-foreground,#71717a); line-height:1; }
+.crumb-dd:hover, .crumb-dd[aria-expanded=true] { background:var(--accent,#f4f4f5); color:inherit; }
+.dd-panel.folders { max-height:320px; overflow:auto; padding:.3rem; }
+.dd-panel.folders button { display:flex; gap:.45rem; align-items:center; width:100%; text-align:left; border:0; background:none; padding:.32rem .5rem; border-radius:calc(var(--mm-r) - 2px); white-space:nowrap; }
+.dd-panel.folders button:hover { background:var(--accent,#f4f4f5); }
+.dd-panel.folders button.on { font-weight:600; color:var(--primary,#2463eb); }
+.dd-panel.folders svg { width:15px; height:15px; flex:none; color:var(--primary,#2463eb); }
 .body { display:grid; grid-template-columns:minmax(0,1fr) clamp(240px,30%,380px); gap:.8rem; flex:1; min-height:0; }
 :host([mode=picker]) .body { grid-template-columns:minmax(0,1fr) clamp(200px,28%,300px); }
 @container (max-width: 560px) { .body { grid-template-columns:1fr; } .preview { max-height:none; } }
 .pane { position:relative; border:1px solid var(--border,#ddd); border-radius:var(--mm-r); background:var(--card,#fff); min-height:0; overflow:auto; }
+/* The navigator frame: file actions across the top, the scrolling grid below. */
+.frame { display:flex; flex-direction:column; min-height:0; border:1px solid var(--border,#ddd); border-radius:var(--mm-r); background:var(--card,#fff); overflow:hidden; }
+.opsbar { flex:none; padding:.45rem .55rem; border-bottom:1px solid var(--border,#ddd); background:color-mix(in srgb,var(--muted,#f4f4f5) 55%,var(--card,#fff)); }
+.gridpane { position:relative; flex:1; min-height:var(--mm-rows-min,0px); overflow:auto; }
+/* On the page the grid keeps four rows: let the frame and body grow to fit it instead of clipping. */
+:host(:not([mode=picker])) .body, :host(:not([mode=picker])) .frame { min-height:auto; }
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(var(--mm-tile),1fr)); gap:.6rem; padding:.7rem; align-content:start; min-height:100%; }
 .grid.list { grid-template-columns:1fr; gap:2px; }
 .tile { position:relative; display:flex; flex-direction:column; border:1px solid var(--border,#ddd); border-radius:var(--mm-r); background:var(--background,var(--card,#fff)); user-select:none; outline:none; }
@@ -99,14 +113,26 @@ button { cursor:pointer; }
 .grid.list .meta { display:flex; gap:1rem; align-items:center; flex:1; }
 .grid.list .name { flex:1; }
 .empty { grid-column:1/-1; padding:2rem; text-align:center; color:var(--muted-foreground,#71717a); }
-.trash { position:sticky; bottom:.6rem; margin:0 .7rem .7rem; display:none; align-items:center; justify-content:center; gap:.5rem; padding:.8rem; border:2px dashed var(--destructive,#ef4444); border-radius:var(--mm-r); color:var(--destructive,#ef4444); background:var(--card,#fff); }
-.trash svg { width:18px; height:18px; }
-.mm.dragging .trash { display:flex; }
-.trash.over { background:color-mix(in srgb,var(--destructive,#ef4444) 14%,var(--card,#fff)); }
+/* While dragging, Delete, New folder and Move take drops. */
+.mm.dragging .opsbar [data-drop=op] { border-style:dashed; border-color:color-mix(in srgb,var(--primary,#2463eb) 55%,var(--border,#ddd)); }
+.mm.dragging .opsbar [data-drop=op].danger { border-color:color-mix(in srgb,var(--destructive,#ef4444) 60%,var(--border,#ddd)); }
+.opsbar [data-drop=op].over { border-style:solid; border-color:var(--primary,#2463eb); background:color-mix(in srgb,var(--primary,#2463eb) 14%,var(--card,#fff)); box-shadow:0 0 0 2px color-mix(in srgb,var(--primary,#2463eb) 30%,transparent); }
+.opsbar [data-drop=op].danger.over { border-color:var(--destructive,#ef4444); background:color-mix(in srgb,var(--destructive,#ef4444) 14%,var(--card,#fff)); box-shadow:0 0 0 2px color-mix(in srgb,var(--destructive,#ef4444) 30%,transparent); }
 .preview { padding:.8rem; display:flex; flex-direction:column; gap:.8rem; }
-.pv-media { border-radius:calc(var(--mm-r) - 2px); background:var(--muted,#f4f4f5); display:grid; place-items:center; min-height:150px; overflow:hidden; color:var(--muted-foreground,#71717a); }
-.pv-media img, .pv-media video { max-width:100%; max-height:340px; display:block; }
-.pv-media video { width:100%; background:#000; }
+.pv-media { position:relative; flex:none; width:100%; aspect-ratio:1; border-radius:calc(var(--mm-r) - 2px); background:var(--muted,#f4f4f5); display:grid; place-items:center; overflow:hidden; color:var(--muted-foreground,#71717a); }
+.pv-media img, .pv-media video { width:100%; height:100%; object-fit:contain; display:block; }
+.pv-media[data-pv=view] { cursor:zoom-in; padding:0; border:0; font:inherit; }
+.pv-media[data-pv=view]:focus-visible { outline:2px solid var(--ring,#3b82f6); outline-offset:2px; }
+.pv-play { position:absolute; inset:0; margin:auto; width:56px; height:56px; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; display:grid; place-items:center; pointer-events:none; }
+.pv-play svg { width:24px; height:24px; margin-left:3px; }
+.viewer { position:fixed; inset:0; z-index:1200; background:rgba(0,0,0,.88); display:flex; }
+.viewer .vw-stage { flex:1; overflow:auto; display:grid; place-items:center; }
+.viewer img, .viewer video { max-width:calc(100vw - 2rem); max-height:calc(100vh - 2rem); object-fit:contain; display:block; }
+.viewer img { cursor:zoom-in; }
+.viewer.zoomed .vw-stage { place-items:start; }
+.viewer.zoomed img { max-width:none; max-height:none; cursor:zoom-out; margin:auto; }
+.viewer .vw-close { position:absolute; top:.6rem; right:.6rem; width:2.2rem; height:2.2rem; border-radius:50%; border:0; background:rgba(255,255,255,.15); color:#fff; font-size:1.3rem; line-height:1; cursor:pointer; }
+.viewer .vw-close:hover { background:rgba(255,255,255,.3); }
 .pv-media audio { width:100%; margin:1rem .5rem; }
 .pv-media svg { width:56px; height:56px; }
 .pv-title { font-weight:600; word-break:break-all; }
@@ -202,19 +228,57 @@ export class MMBrowser extends HTMLElement {
         this._ac = new AbortController();
         if (!this._built) this._build();
         this._listen();
+        if (this.getAttribute('mode') !== 'picker') {
+            this._ro = new ResizeObserver(() => this._fitRows());
+            this._ro.observe(this.$.grid);
+            this._ro.observe(this.$.mm);
+        }
         if (this.api) this.load(this.path);
     }
 
     disconnectedCallback() {
         this._ac?.abort();
         this._ac = null;
+        this._ro?.disconnect();
+        this._ro = null;
         clearTimeout(this._infoTimer);
         clearTimeout(this._dropTimer);
         this._releaseMedia();
         this._closeMenu();
         this._closeModal();
+        this._closeViewer();
         this._seq++;
         this._infoSeq++;
+    }
+
+    /**
+     * Keep room for at least four rows of image tiles, whatever the window
+     * height: the grid gets a minimum height and the element grows past its
+     * set height when it needs to (the page then scrolls).
+     */
+    _fitRows() {
+        const { grid, gridpane, mm } = this.$;
+        const w = grid.clientWidth;
+        if (!w) return;
+        const cs = getComputedStyle(grid);
+        const gap = parseFloat(cs.columnGap) || 0;
+        const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+        const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        const min = parseFloat(getComputedStyle(this).getPropertyValue('--mm-tile')) || 132;
+        const cols = Math.max(1, Math.floor((w - pad + gap) / (min + gap)));
+        const colW = (w - pad - (cols - 1) * gap) / cols;
+        const tile = this.view === 'grid' && grid.querySelector('.tile:not(.up) .thumb');
+        if (tile) this._metaH = tile.parentElement.offsetHeight - tile.offsetHeight;
+        const rowH = colW + (this._metaH || 44);
+        const need = Math.ceil(padY + 4 * rowH + 3 * (parseFloat(cs.rowGap) || gap));
+        if (need !== this._rowsMin) {
+            this._rowsMin = need;
+            mm.style.setProperty('--mm-rows-min', `${need}px`);
+        }
+        // Everything around the grid, plus the grid's minimum.
+        const total = Math.ceil(mm.scrollHeight - gridpane.offsetHeight + need);
+        // min-height only wins over the set height when it is larger.
+        if (this.style.minHeight !== `${total}px`) this.style.minHeight = `${total}px`;
     }
 
     /** Start (or restart) in a root and folder. */
@@ -235,30 +299,33 @@ export class MMBrowser extends HTMLElement {
         const picker = this.mode === 'picker';
         this.shadowRoot.innerHTML = `<style>${STYLE}</style>
 <div class="mm" part="root">
-  <div class="toolbar">
+  <div class="filters">
     <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input type="search" placeholder="Search this folder" aria-label="Search"></div>
-    <div class="bar" role="toolbar" aria-label="Media actions">
+    <div class="bar filterbar" role="toolbar" aria-label="Search and filters">
       <div class="dd" data-dd="types"><button class="btn" data-act="types" aria-haspopup="true" aria-expanded="false">Types: <span data-types-label>All</span> ▾</button></div>
       <select class="btn" data-sort aria-label="Sort">
         <option value="custom">Custom</option><option value="name">Name</option><option value="modified">Date</option><option value="size">Size</option><option value="type">Type</option>
       </select>
       <button class="btn icon" data-act="sortdir" title="Sort direction" aria-label="Sort direction">↑</button>
       <button class="btn icon" data-act="view" title="Grid or list" aria-label="Grid or list">${ICONS.list}</button>
-      <span class="sep"></span>
-      <button class="btn primary" data-act="upload" title="Upload">${ICONS.upload}<span class="label">Upload</span></button>
-      <button class="btn" data-act="newfolder" title="New folder (moves the selection into it)">${ICONS.newfolder}<span class="label">New folder</span></button>
-      <button class="btn" data-act="move" title="Move to…">${ICONS.move}<span class="label">Move</span></button>
-      <button class="btn" data-act="rename" title="Rename (F2)">${ICONS.rename}<span class="label">Rename</span></button>
-      <button class="btn" data-act="bulkrename" title="Bulk rename">${ICONS.bulk}<span class="label">Bulk rename</span></button>
-      <button class="btn danger" data-act="delete" title="Delete (Del)">${ICONS.trash} <span class="label">Delete</span></button>
-      <span class="spacer"></span>
-      <button class="btn icon" data-act="selectall" title="Select all (Ctrl+A)" aria-label="Select all">${ICONS.checkall}</button>
-      <button class="btn icon" data-act="deselect" title="Deselect all (Ctrl+D)" aria-label="Deselect all">${ICONS.checknone}</button>
     </div>
   </div>
   <div class="nav"><select data-root aria-label="Media root"></select><nav class="crumbs" aria-label="Folder"></nav></div>
   <div class="body">
-    <div class="pane gridpane"><div class="grid" role="listbox" aria-multiselectable="true" tabindex="0"></div><div class="trash" data-drop="trash">${ICONS.trash} Drop here to delete</div></div>
+    <div class="frame">
+      <div class="bar opsbar" role="toolbar" aria-label="File actions">
+        <button class="btn primary" data-act="upload" title="Upload">${ICONS.upload}<span class="label">Upload</span></button>
+        <button class="btn" data-act="newfolder" data-drop="op" title="New folder (moves the selection into it; or drop items here)">${ICONS.newfolder}<span class="label">New folder</span></button>
+        <button class="btn" data-act="move" data-drop="op" title="Move to… (or drop items here)">${ICONS.move}<span class="label">Move</span></button>
+        <button class="btn" data-act="rename" title="Rename (F2)">${ICONS.rename}<span class="label">Rename</span></button>
+        <button class="btn" data-act="bulkrename" title="Bulk rename">${ICONS.bulk}<span class="label">Bulk rename</span></button>
+        <button class="btn danger" data-act="delete" data-drop="op" title="Delete (Del; or drop items here)">${ICONS.trash} <span class="label">Delete</span></button>
+        <span class="spacer"></span>
+        <button class="btn icon" data-act="selectall" title="Select all (Ctrl+A)" aria-label="Select all">${ICONS.checkall}</button>
+        <button class="btn icon" data-act="deselect" title="Deselect all (Ctrl+D)" aria-label="Deselect all">${ICONS.checknone}</button>
+      </div>
+      <div class="gridpane"><div class="grid" role="listbox" aria-multiselectable="true" tabindex="0"></div></div>
+    </div>
     <aside class="pane preview" aria-label="Preview"></aside>
   </div>
   <div class="status"><span data-status></span><span class="progress" hidden><i></i></span></div>
@@ -269,9 +336,9 @@ export class MMBrowser extends HTMLElement {
 </div>`;
         const $ = (s) => this.shadowRoot.querySelector(s);
         this.$ = {
-            mm: $('.mm'), search: $('.search input'), bar: $('.bar'), sort: $('[data-sort]'),
+            mm: $('.mm'), search: $('.search input'), bars: [...this.shadowRoot.querySelectorAll('.bar')], sort: $('[data-sort]'),
             root: $('[data-root]'), crumbs: $('.crumbs'), grid: $('.grid'), gridpane: $('.gridpane'),
-            trash: $('.trash'), preview: $('.preview'), status: $('[data-status]'), progress: $('.progress'),
+            opsbar: $('.opsbar'), preview: $('.preview'), status: $('[data-status]'), progress: $('.progress'),
             file: $('[data-file]'), replace: $('[data-replace]'), dragimg: $('.dragimg'),
         };
         this._renderPreview();
@@ -291,11 +358,17 @@ export class MMBrowser extends HTMLElement {
             this._renderGrid();
         });
         on($.root, 'change', () => this.open({ root: $.root.value, path: '', base: '' }));
-        on($.bar, 'click', (e) => {
+        for (const bar of $.bars) on(bar, 'click', (e) => {
             const b = e.target.closest('[data-act]');
             if (b && !b.disabled) this._action(b.dataset.act, b);
         });
         on($.crumbs, 'click', (e) => {
+            const dd = e.target.closest('[data-crumbdd]');
+            if (dd) {
+                this._toggleCrumbMenu(dd);
+                return;
+            }
+            if (e.target.closest('.dd-panel')) this._closeTypes();
             const c = e.target.closest('[data-path]');
             if (c && c.dataset.path !== this.path) this.load(c.dataset.path);
         });
@@ -316,7 +389,7 @@ export class MMBrowser extends HTMLElement {
         on($.grid, 'contextmenu', (e) => this._onContext(e));
         on($.grid, 'dragstart', (e) => this._onDragStart(e));
         on($.grid, 'dragend', () => this._endDrag());
-        for (const el of [$.grid, $.crumbs, $.trash]) {
+        for (const el of [$.grid, $.crumbs, $.opsbar]) {
             on(el, 'dragover', (e) => this._onDragOver(e));
             on(el, 'dragleave', (e) => this._onDragLeave(e));
             on(el, 'drop', (e) => this._onDrop(e));
@@ -373,7 +446,10 @@ export class MMBrowser extends HTMLElement {
                 if (seq !== this._seq) return;
                 this.api.get('/mediamanager/actions').then((a) => { this.extraActions = Array.isArray(a) ? a : []; }).catch(() => {});
             }
+            const treeP = this.api.get('/mediamanager/tree', { params: { root: this.root } }).catch(() => null);
             const data = await this.api.get('/mediamanager/list', { params: { root: this.root, path } });
+            if (seq !== this._seq) return;
+            this._tree = await treeP;
             if (seq !== this._seq) return;
             const changedFolder = path !== this.path;
             this.path = data.path ?? path;
@@ -439,6 +515,31 @@ export class MMBrowser extends HTMLElement {
         this._renderGrid();
     }
 
+    /** Subfolders of a folder, from the folder tree (empty when unknown). */
+    _subfolders(path) {
+        let node = this._tree;
+        if (!node) return [];
+        for (const part of path ? path.split('/') : []) {
+            node = node.children?.find((c) => c.name === part);
+            if (!node) return [];
+        }
+        return node.children || [];
+    }
+
+    _toggleCrumbMenu(btn) {
+        const wrap = btn.parentElement;
+        const open = wrap.querySelector('.dd-panel');
+        this._closeTypes();
+        if (open) return;
+        const here = this.path;
+        const items = this._subfolders(btn.dataset.crumbdd).map((c) => {
+            const on = here === c.path || here.startsWith(`${c.path}/`);
+            return `<button type="button" data-path="${esc(c.path)}"${on ? ' class="on"' : ''}>${ICONS.folder}<span>${esc(c.name)}</span></button>`;
+        });
+        wrap.insertAdjacentHTML('beforeend', `<div class="dd-panel folders" role="menu">${items.join('')}</div>`);
+        btn.setAttribute('aria-expanded', 'true');
+    }
+
     _renderNav() {
         const $ = this.$;
         const rootLabel = this.data.label || 'Media';
@@ -448,10 +549,17 @@ export class MMBrowser extends HTMLElement {
         $.root.hidden = this.mode === 'picker' || roots.length < 2;
         const parts = this.path ? this.path.split('/') : [];
         let acc = '';
-        const crumbs = [`<button class="crumb" data-path="" data-drop="folder">${esc(rootLabel)}</button>`];
+        // A folder with more than one subfolder gets a dropdown of them beside its crumb.
+        const crumb = (path, label) => {
+            const btn = `<button class="crumb" data-path="${esc(path)}" data-drop="folder">${esc(label)}</button>`;
+            const kids = this._subfolders(path);
+            if (kids.length < 2) return btn;
+            return `<span class="dd" data-dd="crumb">${btn}<button class="crumb-dd" data-crumbdd="${esc(path)}" aria-haspopup="true" aria-expanded="false" aria-label="Folders in ${esc(label)}" title="Folders in ${esc(label)}">▾</button></span>`;
+        };
+        const crumbs = [crumb('', rootLabel)];
         for (const p of parts) {
             acc = joinPath(acc, p);
-            crumbs.push(`<span class="slash">/</span><button class="crumb" data-path="${esc(acc)}" data-drop="folder">${esc(p)}</button>`);
+            crumbs.push(`<span class="slash">/</span>${crumb(acc, p)}`);
         }
         $.crumbs.innerHTML = crumbs.join('');
         this._renderTypesLabel();
@@ -459,6 +567,7 @@ export class MMBrowser extends HTMLElement {
 
     _renderGrid() {
         if (!this.$) return;
+        if (this._ro) queueMicrotask(() => this._fitRows());
         this._applyItems();
         const $ = this.$;
         $.grid.classList.toggle('list', this.view === 'list');
@@ -512,11 +621,19 @@ export class MMBrowser extends HTMLElement {
         this.dispatchEvent(new CustomEvent('mm-select', { detail: { items: this.selectedItems() }, bubbles: true, composed: true }));
     }
 
+    _barBtn(sel) {
+        for (const bar of this.$.bars) {
+            const b = bar.querySelector(sel);
+            if (b) return b;
+        }
+        return null;
+    }
+
     _renderBarState() {
         const n = this.sel.size;
         const w = this.data.writable;
         const set = (act, enabled) => {
-            const b = this.$.bar.querySelector(`[data-act="${act}"]`);
+            const b = this._barBtn(`[data-act="${act}"]`);
             if (b) b.disabled = !enabled;
         };
         set('upload', w);
@@ -527,8 +644,8 @@ export class MMBrowser extends HTMLElement {
         set('delete', w && n > 0);
         set('selectall', this._items?.length > 0);
         set('deselect', n > 0);
-        this.$.bar.querySelector('[data-act="sortdir"]').textContent = this.sortDir === 'asc' ? '↑' : '↓';
-        this.$.bar.querySelector('[data-act="view"]').innerHTML = this.view === 'grid' ? ICONS.list : ICONS.grid;
+        this._barBtn('[data-act="sortdir"]').textContent = this.sortDir === 'asc' ? '↑' : '↓';
+        this._barBtn('[data-act="view"]').innerHTML = this.view === 'grid' ? ICONS.list : ICONS.grid;
         const files = this.data.files.length;
         const folders = this.data.folders.length;
         if (!this._busy) {
@@ -628,8 +745,8 @@ export class MMBrowser extends HTMLElement {
 
     _mediaHtml(item) {
         const src = esc(this._src(item));
-        if (item.kind === 'image' && item.url) return `<div class="pv-media"><img src="${src}" alt=""></div>`;
-        if (item.kind === 'video' && item.url) return `<div class="pv-media"><video controls preload="metadata" playsinline src="${src}"></video></div>`;
+        if (item.kind === 'image' && item.url) return `<button type="button" class="pv-media" data-pv="view" title="Open larger"><img src="${src}" alt=""></button>`;
+        if (item.kind === 'video' && item.url) return `<button type="button" class="pv-media" data-pv="view" title="Play"><video preload="metadata" muted playsinline src="${src}"></video><span class="pv-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></button>`;
         if (item.kind === 'audio' && item.url) return `<div class="pv-media">${ICONS.audio}<audio controls preload="metadata" src="${src}"></audio></div>`;
         return `<div class="pv-media">${ICONS[item.kind] || ICONS.document}</div>`;
     }
@@ -735,6 +852,10 @@ ${this.data.writable ? '<div class="row"><button type="button" class="btn" data-
             this.load(this.sel.focus);
             return;
         }
+        if (act === 'view') {
+            this._openViewer(this._item(this.sel.focus));
+            return;
+        }
         if (act === 'pack') {
             this._action('newfolder');
             return;
@@ -792,8 +913,55 @@ ${this.data.writable ? '<div class="row"><button type="button" class="btn" data-
         }
     }
 
+    _openViewer(item) {
+        if (!item?.url || (item.kind !== 'image' && item.kind !== 'video')) return;
+        this._closeViewer();
+        const src = esc(this._src(item));
+        const media = item.kind === 'video'
+            ? `<video controls autoplay playsinline src="${src}"></video>`
+            : `<img src="${src}" alt="${esc(item.name)}">`;
+        const v = this._frag(`<div class="viewer" role="dialog" aria-modal="true" aria-label="${esc(item.name)}"><div class="vw-stage">${media}</div><button type="button" class="vw-close" aria-label="Close">×</button></div>`).firstElementChild;
+        const stage = v.querySelector('.vw-stage');
+        v.addEventListener('click', (e) => {
+            const img = e.target.closest('img');
+            if (img) {
+                // Toggle between fit and full size, keeping the clicked point under the pointer.
+                const r = img.getBoundingClientRect();
+                const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+                v.classList.toggle('zoomed');
+                if (v.classList.contains('zoomed')) {
+                    stage.scrollLeft = fx * img.offsetWidth - stage.clientWidth / 2;
+                    stage.scrollTop = fy * img.offsetHeight - stage.clientHeight / 2;
+                }
+                return;
+            }
+            if (e.target.closest('video')) return;
+            this._closeViewer();
+        });
+        this.shadowRoot.appendChild(v);
+        this._viewer = v;
+        v.querySelector('.vw-close').focus();
+    }
+
+    _closeViewer() {
+        const v = this._viewer;
+        if (!v) return;
+        this._viewer = null;
+        const vid = v.querySelector('video');
+        if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+        v.remove();
+    }
+
     _onKey(e) {
         if (!this._shown()) return;
+        if (this._viewer) {
+            if (e.key === 'Escape') this._closeViewer();
+            return;
+        }
+        if (e.key === 'Escape' && this.shadowRoot.querySelector('.dd-panel')) {
+            this._closeTypes();
+            return;
+        }
         if (this._modal) {
             if (e.key === 'Escape') this._closeModal();
             return;
@@ -870,6 +1038,12 @@ ${this.data.writable ? '<div class="row"><button type="button" class="btn" data-
         requestAnimationFrame(() => {
             if (!this._drag) return;
             this.$.mm.classList.add('dragging');
+            // The dragged items, not the selection, decide what the drop buttons do.
+            if (this.data.writable) {
+                for (const b of this.$.opsbar.querySelectorAll('[data-drop=op]')) {
+                    b.disabled = b.dataset.act === 'newfolder' && this.data.folders_allowed === false;
+                }
+            }
             for (const p of items) this.$.grid.querySelector(`.tile[data-path="${cssEsc(p)}"]`)?.classList.add('dragging');
         });
     }
@@ -878,6 +1052,7 @@ ${this.data.writable ? '<div class="row"><button type="button" class="btn" data-
         this._drag = null;
         this.$.mm.classList.remove('dragging');
         this._clearDropMarks();
+        this._renderBarState();
         for (const t of this.$.grid.querySelectorAll('.tile.dragging')) t.classList.remove('dragging');
     }
 
@@ -888,7 +1063,8 @@ ${this.data.writable ? '<div class="row"><button type="button" class="btn" data-
     /** What a drag over e.target would do: {kind, el, dest?, before?} or null. */
     _dropTarget(e) {
         if (!this._drag) return null;
-        if (e.target.closest?.('[data-drop="trash"]')) return { kind: 'trash', el: this.$.trash };
+        const op = e.target.closest?.('[data-drop="op"]');
+        if (op) return op.disabled ? { kind: 'none', el: op } : { kind: 'op', el: op, act: op.dataset.act };
         const folderEl = e.target.closest?.('[data-drop="folder"]');
         if (folderEl) {
             const dest = folderEl.dataset.path;
@@ -932,8 +1108,10 @@ ${this.data.writable ? '<div class="row"><button type="button" class="btn" data-
         if (!t || t.kind === 'none') return;
         e.preventDefault();
         e.stopPropagation();
-        if (t.kind === 'trash') {
-            this._confirmDelete(drag.items);
+        if (t.kind === 'op') {
+            if (t.act === 'delete') this._confirmDelete(drag.items);
+            else if (t.act === 'newfolder') this._newFolderDialog(drag.items);
+            else if (t.act === 'move') this._moveDialog(drag.items);
         } else if (t.kind === 'move') {
             await this.moveItems(t.items, t.dest, { up: t.up });
         } else if (t.kind === 'reorder') {
@@ -1118,6 +1296,7 @@ ${this.data.writable ? '<div class="row"><button type="button" class="btn" data-
     _toggleTypes(btn) {
         const wrap = btn.parentElement;
         if (wrap.querySelector('.dd-panel')) return this._closeTypes();
+        this._closeTypes();
         const k = this.filter.kinds;
         wrap.insertAdjacentHTML('beforeend', `<div class="dd-panel" role="group" aria-label="File types">
 <label><input type="checkbox" data-kind="*"${k.size === KINDS.length ? ' checked' : ''}> All types</label><hr>
@@ -1142,11 +1321,12 @@ ${KINDS.map((x) => `<label><input type="checkbox" data-kind="${x}"${k.has(x) ? '
         return undefined;
     }
 
+    /** Close whichever dropdown is open (types or a breadcrumb's folders). */
     _closeTypes() {
         const p = this.shadowRoot.querySelector('.dd-panel');
         if (p) {
             p.remove();
-            this.shadowRoot.querySelector('[data-act="types"]')?.setAttribute('aria-expanded', 'false');
+            for (const b of this.shadowRoot.querySelectorAll('[aria-haspopup][aria-expanded=true]')) b.setAttribute('aria-expanded', 'false');
         }
     }
 

@@ -23,7 +23,13 @@ To change the settings, copy `user/plugins/mediamanager/mediamanager.yaml` to `u
 
 **Media Manager page.** Open **Media Manager** in the sidebar. A menu beside the folder path switches between **Site media** (`user://media`) and the active theme's `images` folder, when it has one.
 
-**Toolbar.** On wide screens the search box is short and sits in the same row as the management bar. On narrow screens it moves to its own full-width row above the bar.
+**Layout.** From the top:
+
+1. Search, **Types**, sort order, sort direction and the grid/list toggle. On narrow screens the search box gets its own full-width row above the rest.
+2. The folder path (**Site media / folder / folder**). A folder in the path that holds more than one subfolder has a ▾ beside it that lists them; click its name to open it.
+3. The file browser and the preview pane side by side. The file actions (**Upload**, **New folder**, **Move**, **Rename**, **Bulk rename**, **Delete**, select all and deselect all) run across the top of the browser's frame, level with the top of the preview pane.
+
+The browser always has room for at least four rows of tiles. On a short window the page scrolls instead of squeezing it.
 
 **Type filter.** **Types** opens a list of checkboxes: Images, Video, Audio, Documents and Folders, plus **All types**. Tick any mix of them.
 
@@ -31,13 +37,15 @@ To change the settings, copy `user/plugins/mediamanager/mediamanager.yaml` to `u
 
 - onto a folder, a folder name in the path, or **Up one layer** to move it;
 - between two tiles to change the order, which is saved to the folder's `media_order.yaml` (Grav's own media order);
-- onto **Drop here to delete**, which appears at the bottom while you drag, to delete it after a confirmation.
+- onto **Delete** to delete it after a confirmation;
+- onto **New folder** to create a folder and move it in;
+- onto **Move** to choose a folder to move it to.
 
 When several items are selected, dragging any of them moves them all. A folder can't be dropped onto itself or into anything inside it.
 
 **Preview pane.** The pane on the right is always there. It shows:
 
-- the picture, or a player for video and audio;
+- the picture or video fitted into a square frame (click it to open a larger view: click a picture there to zoom to full size, and videos play there), or a player for audio;
 - the file's details;
 - its metadata (title, alt text, caption, description and any extra fields), saved to the file's `.meta.yaml`;
 - for images, every EXIF tag.

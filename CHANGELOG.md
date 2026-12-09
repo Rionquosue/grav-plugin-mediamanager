@@ -1,3 +1,13 @@
+# v0.1.1
+## 12/09/2026
+
+1. [](#improved)
+    * Search, **Types**, sort and the grid/list toggle have their own row at the top; the file actions run across the top of the file browser's frame, level with the preview pane
+    * Folders in the path that hold more than one subfolder get a dropdown listing them
+    * The file browser keeps room for at least four rows of tiles; on short windows the page scrolls
+    * Drag items onto **Delete**, **New folder** or **Move** in the toolbar to delete them, pack them into a new folder or pick a folder to move them to, in place of the separate delete zone
+    * The preview shows pictures and videos fitted into a square frame; clicking it opens a larger view where pictures zoom to full size and videos play
+
 # v0.1.0
 ## 12/08/2026
 
