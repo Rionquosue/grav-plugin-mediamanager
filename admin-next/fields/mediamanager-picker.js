@@ -2027,11 +2027,14 @@ const FIELD_TAG = window.__GRAV_FIELD_TAG || 'grav-mediamanager--mediamanager-pi
 const PICKER_STYLE = `
 :host { display:block; font:inherit; color:var(--foreground,#111); }
 * { box-sizing:border-box; }
-.chips { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.45rem; }
-.chip { display:flex; align-items:center; gap:.45rem; padding:.25rem .35rem .25rem .25rem; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--card,#fff); max-width:100%; }
-.chip img, .chip .ph { width:36px; height:36px; object-fit:cover; border-radius:4px; background:var(--muted,#f4f4f5); flex:none; }
-.chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.9em; }
-.chip button { border:0; background:none; cursor:pointer; color:var(--muted-foreground,#71717a); font-size:1rem; line-height:1; padding:.1rem .3rem; }
+.chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:.5rem; margin-bottom:.5rem; max-width:760px; }
+.chip { position:relative; display:flex; flex-direction:column; gap:.3rem; min-width:0; padding:.3rem; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--card,#fff); }
+.chip .sq { position:relative; aspect-ratio:1; border-radius:4px; overflow:hidden; background:var(--muted,#f4f4f5); }
+.chip img, .chip .ph { display:block; width:100%; height:100%; object-fit:cover; }
+.chip > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.8em; text-align:center; }
+.chip button { position:absolute; border:0; cursor:pointer; color:#fff; background:rgba(0,0,0,.55); font-size:.95rem; line-height:1; width:1.6rem; height:1.6rem; border-radius:999px; display:grid; place-items:center; padding:0; }
+.chip button:hover { background:rgba(0,0,0,.8); }
+.chip [data-remove] { top:.3rem; right:.3rem; }
 .row { display:flex; gap:.4rem; flex-wrap:wrap; }
 .btn { display:inline-flex; align-items:center; gap:.35rem; padding:.42rem .75rem; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--card,#fff); color:inherit; font:inherit; cursor:pointer; }
 .btn:hover { background:var(--accent,#f4f4f5); }
@@ -2046,9 +2049,11 @@ dialog[open] { display:flex; flex-direction:column; }
 .df { display:flex; align-items:center; gap:.5rem; padding:.6rem 1rem; border-top:1px solid var(--border,#ddd); }
 .df .info { flex:1; color:var(--muted-foreground,#71717a); font-size:.9em; }
 .x { border:0; background:none; font-size:1.3rem; cursor:pointer; color:inherit; }
-.chip .mv { padding:.1rem .2rem; font-size:.85rem; }
+.chip .mv { bottom:.3rem; }
+.chip .mv[data-dir="-1"] { left:.3rem; }
+.chip .mv[data-dir="1"] { right:.3rem; }
 .chip .mv:disabled { opacity:.3; cursor:default; }
-.chip .ext { display:grid; place-items:center; font-size:.6rem; font-weight:600; color:var(--muted-foreground,#71717a); }
+.chip .ext { display:grid; place-items:center; font-size:.85rem; font-weight:600; color:var(--muted-foreground,#71717a); }
 .dh .title { display:flex; align-items:center; gap:1rem; }
 .tabs { display:inline-flex; gap:2px; padding:2px; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--muted,#f4f4f5); font-weight:400; }
 .tabs button { border:0; background:none; padding:.3rem .7rem; border-radius:calc(var(--radius,.5rem) - 2px); font:inherit; font-size:.9em; color:inherit; cursor:pointer; }
@@ -2236,8 +2241,8 @@ class MediaManagerPicker extends HTMLElement {
             const img = url && (IMAGE_EXT.test(v) || (media && isUrl(v))) && this._field.preview_images !== false;
             const ext = (label.split('?')[0].split('.').pop() || '').toUpperCase().slice(0, 4);
             const thumb = img ? `<img src="${esc(url)}" alt="" data-thumb>` : `<span class="ph ext">${esc(ext)}</span>`;
-            const move = many ? `<button type="button" class="mv" data-move="${i}:-1" aria-label="Move earlier"${i === 0 ? ' disabled' : ''}>‹</button><button type="button" class="mv" data-move="${i}:1" aria-label="Move later"${i === vals.length - 1 ? ' disabled' : ''}>›</button>` : '';
-            return `<div class="chip">${thumb}<span title="${esc(v)}">${esc(label)}</span>${move}<button type="button" data-remove="${i}" aria-label="Remove ${esc(label)}">×</button></div>`;
+            const move = many ? `<button type="button" class="mv" data-move="${i}:-1" data-dir="-1" aria-label="Move earlier"${i === 0 ? ' disabled' : ''}>‹</button><button type="button" class="mv" data-move="${i}:1" data-dir="1" aria-label="Move later"${i === vals.length - 1 ? ' disabled' : ''}>›</button>` : '';
+            return `<div class="chip"><div class="sq">${thumb}${move}<button type="button" data-remove="${i}" aria-label="Remove ${esc(label)}">×</button></div><span title="${esc(v)}">${esc(label)}</span></div>`;
         };
         const emptyText = media ? 'No media chosen.' : t ? 'No file chosen.' : 'Save the page first to add its media.';
         this.shadowRoot.innerHTML = `<style>${PICKER_STYLE}</style>

@@ -836,6 +836,9 @@ async function liveInstances(page, cdp, expr) {
             await until(async () => { const ok = await imgsOk(slides); return ok.length === 2 && ok.every(Boolean); }, 'page and URL thumbnails load');
             await slides.locator('[data-move="0:1"]').click();
             check(JSON.stringify(await slides.evaluate((el) => el.value)) === JSON.stringify([url, 'sunset.jpg']), 'reordered');
+            const tiles = await slides.evaluate((el) => [...el.shadowRoot.querySelectorAll('.chip .sq')].map((q) => q.getBoundingClientRect()));
+            check(tiles.length === 2 && tiles.every((r) => r.width >= 90 && Math.abs(r.width - r.height) < 1.5), `selected media are square tiles: ${tiles.map((r) => `${Math.round(r.width)}x${Math.round(r.height)}`)}`);
+            check(Math.abs(tiles[0].top - tiles[1].top) < 1 && tiles[1].left > tiles[0].right, 'tiles sit side by side in a grid');
             await page.screenshot({ path: path.join(OUT, 'media-field.png') });
         });
 
