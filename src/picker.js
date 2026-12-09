@@ -16,9 +16,11 @@ defineBrowser();
 const FIELD_TAG = window.__GRAV_FIELD_TAG || 'grav-mediamanager--mediamanager-picker';
 
 const PICKER_STYLE = `
-:host { display:block; min-width:0; max-width:100%; contain:inline-size; font:inherit; color:var(--foreground,#111); }
+:host { display:block; min-width:0; max-width:100%; container-type:inline-size; font:inherit; color:var(--foreground,#111); }
 * { box-sizing:border-box; }
-.chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(max(90px,calc((100% - 2rem) / 5)),1fr)); gap:.5rem; margin-bottom:.5rem; max-width:760px; }
+.chips { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.5rem; margin-bottom:.5rem; max-width:760px; }
+@container (max-width:460px) { .chips { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container (max-width:260px) { .chips { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .chip { position:relative; display:flex; flex-direction:column; gap:.3rem; min-width:0; padding:.3rem; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--card,#fff); }
 .chip .sq { position:relative; aspect-ratio:1; border-radius:4px; overflow:hidden; background:var(--muted,#f4f4f5); }
 .chip img, .chip .ph { display:block; width:100%; height:100%; object-fit:contain; }
