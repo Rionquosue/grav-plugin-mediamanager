@@ -2025,7 +2025,7 @@ defineBrowser();
 const FIELD_TAG = window.__GRAV_FIELD_TAG || 'grav-mediamanager--mediamanager-picker';
 
 const PICKER_STYLE = `
-:host { display:block; min-width:0; max-width:100%; font:inherit; color:var(--foreground,#111); }
+:host { display:block; min-width:0; max-width:100%; contain:inline-size; font:inherit; color:var(--foreground,#111); }
 * { box-sizing:border-box; }
 .chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(max(90px,calc((100% - 2rem) / 5)),1fr)); gap:.5rem; margin-bottom:.5rem; max-width:760px; }
 .chip { position:relative; display:flex; flex-direction:column; gap:.3rem; min-width:0; padding:.3rem; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--card,#fff); }
