@@ -386,7 +386,7 @@ button { cursor:pointer; }
 .grid.list .tile.drop-after::after { left:4px; right:4px; bottom:-3px; top:auto; height:3px; width:auto; }
 .tile.dragging { opacity:.45; }
 .thumb { aspect-ratio:1; display:grid; place-items:center; overflow:hidden; border-radius:calc(var(--mm-r) - 1px) calc(var(--mm-r) - 1px) 0 0; background:var(--muted,#f4f4f5); color:var(--muted-foreground,#71717a); }
-.thumb img { width:100%; height:100%; object-fit:cover; pointer-events:none; }
+.thumb img { width:100%; height:100%; object-fit:contain; pointer-events:none; }
 .thumb svg { width:42%; height:42%; }
 .tile.folder .thumb, .tile.up .thumb { color:var(--primary,#2463eb); background:color-mix(in srgb,var(--primary,#2463eb) 8%,var(--muted,#f4f4f5)); }
 .meta { padding:.35rem .5rem .45rem; min-width:0; }

@@ -1,3 +1,9 @@
+# v0.1.5
+## 12/09/2026
+
+1. [](#improved)
+    * Thumbnails in the Media Manager file grid and picker fit the whole picture inside the tile instead of cropping it
+
 # v0.1.4
 ## 12/09/2026
 
