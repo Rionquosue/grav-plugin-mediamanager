@@ -1,3 +1,11 @@
+# v0.1.8
+## 12/12/2026
+
+1. [](#new)
+    * Font files (`.ttf`, `.otf`, `.woff`, `.woff2`) are media, as a new **Fonts** type: they can be uploaded, moved, renamed and picked like other media, and are served with `font/*` types
+    * Fonts preview in their own face: each tile and the field's chosen square show "Aa" in the font, and the preview pane a large "Aa", a pangram and the digits. A file that isn't a usable font shows a font icon
+    * Picker fields that ask for fonts (`accept: ['font/*']` or font extensions) use the Media Manager picker
+
 # v0.1.7
 ## 12/09/2026
 
