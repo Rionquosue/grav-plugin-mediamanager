@@ -8,8 +8,8 @@
 //                             file (`media://path`) or a URL, from the field's
 //                             `sources`; a list with `multiple`, in order
 
-import { defineBrowser, gravApi, toast, esc } from './browser.js';
-import { rootForField, within } from './core.js';
+import { defineBrowser, gravApi, toast, esc, fontSample, applyFonts } from './browser.js';
+import { rootForField, within, FONT_EXT } from './core.js';
 
 defineBrowser();
 
@@ -24,6 +24,10 @@ const PICKER_STYLE = `
 .chip { position:relative; display:flex; flex-direction:column; gap:.3rem; min-width:0; padding:.3rem; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--card,#fff); }
 .chip .sq { position:relative; aspect-ratio:1; border-radius:4px; overflow:hidden; background:var(--muted,#f4f4f5); }
 .chip img, .chip .ph { display:block; width:100%; height:100%; object-fit:contain; }
+.chip .sq { container-type:inline-size; display:grid; place-items:center; }
+.chip .font-sample { display:block; max-width:100%; overflow:hidden; white-space:nowrap; line-height:1.15; color:var(--foreground,#18181b); font-size:38cqi; }
+.chip .font-sample.loading { visibility:hidden; }
+.chip .sq > svg { width:42%; height:42%; color:var(--muted-foreground,#71717a); }
 .chip img { cursor:zoom-in; }
 dialog.viewer { width:auto; height:auto; max-width:none; max-height:none; padding:0; border:0; background:transparent; overflow:visible; cursor:zoom-out; }
 dialog.viewer[open] { display:block; }
@@ -255,7 +259,8 @@ class MediaManagerPicker extends HTMLElement {
             const label = media ? this._mediaLabel(v) : v;
             const img = url && (IMAGE_EXT.test(v) || (media && isUrl(v))) && this._field.preview_images !== false;
             const ext = (label.split('?')[0].split('.').pop() || '').toUpperCase().slice(0, 4);
-            const thumb = img ? `<img src="${esc(url)}" alt="" data-thumb>` : `<span class="ph ext">${esc(ext)}</span>`;
+            const font = url && FONT_EXT.test(v);
+            const thumb = img ? `<img src="${esc(url)}" alt="" data-thumb>` : font ? fontSample(url, 'Aa') : `<span class="ph ext">${esc(ext)}</span>`;
             const move = many ? `<button type="button" class="mv" data-move="${i}:-1" data-dir="-1" aria-label="Move earlier"${i === 0 ? ' disabled' : ''}>‹</button><button type="button" class="mv" data-move="${i}:1" data-dir="1" aria-label="Move later"${i === vals.length - 1 ? ' disabled' : ''}>›</button>` : '';
             return `<div class="chip"><div class="sq">${thumb}${move}<button type="button" data-remove="${i}" aria-label="Remove ${esc(label)}">×</button></div><span title="${esc(v)}">${esc(label)}</span></div>`;
         };
@@ -266,6 +271,7 @@ ${vals.length ? `<div class="chips">${vals.map(chip).join('')}</div>` : `<div cl
         if (keepDialog) this.shadowRoot.appendChild(keepDialog);
         this.shadowRoot.querySelector('[data-open]').addEventListener('click', () => this._openDialog());
         this.shadowRoot.querySelector('[data-clear]')?.addEventListener('click', () => this._emit(this.multiple ? [] : ''));
+        applyFonts(this.shadowRoot);
         for (const img of this.shadowRoot.querySelectorAll('img[data-thumb]')) {
             img.addEventListener('error', () => img.replaceWith(Object.assign(document.createElement('span'), { className: 'ph' })), { once: true });
             img.addEventListener('click', () => this._openViewer(img.src, img.closest('.chip').querySelector(':scope > span').textContent));

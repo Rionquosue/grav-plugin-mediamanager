@@ -31,7 +31,9 @@ To change the settings, copy `user/plugins/mediamanager/mediamanager.yaml` to `u
 
 The browser always has room for at least four rows of tiles. On a short window the page scrolls instead of squeezing it.
 
-**Type filter.** **Types** opens a list of checkboxes: Images, Video, Audio, Documents and Folders, plus **All types**. Tick any mix of them.
+**Type filter.** **Types** opens a list of checkboxes: Images, Video, Audio, Fonts, Documents and Folders, plus **All types**. Tick any mix of them.
+
+**Fonts.** `.ttf`, `.otf`, `.woff` and `.woff2` files are media too, as the **Fonts** type, even though Grav's `media.types` doesn't list them. Each tile shows "Aa" set in that font, loaded by the browser from the file; a file that isn't a usable font shows a font icon instead. They're served as `font/ttf`, `font/otf`, `font/woff` and `font/woff2`, so a picker field for fonts can ask for them with `accept: ['font/*']` or the extensions (`accept: ['.woff2', '.ttf']`).
 
 **Drag and drop.** Click anywhere on a tile and drag it:
 
@@ -46,6 +48,7 @@ When several items are selected, dragging any of them moves them all. A folder c
 **Preview pane.** The pane on the right is always there. It shows:
 
 - the picture or video fitted into a square frame (click it to open a larger view: click a picture there to zoom to full size, and videos play there), or a player for audio;
+- for a font, a large "Aa", a pangram and the digits, set in the font itself;
 - the file's details;
 - its metadata (title, alt text, caption, description and any extra fields), saved to the file's `.meta.yaml`;
 - for images, every EXIF tag.
@@ -110,7 +113,7 @@ So existing pages and templates keep working. A `filepicker` whose `accept` asks
 - **Media library**: the site library, starting in the field's `folder`, saved as `media://folder/file.jpg`;
 - **URL**: an address on another site, with a preview, saved as typed.
 
-The field shows a thumbnail for each value, whichever source it came from. A `multiple` field keeps its order, and **‹** and **›** move a file earlier or later.
+The field shows a thumbnail for each value, whichever source it came from; a font shows "Aa" in its own face. A `multiple` field keeps its order, and **‹** and **›** move a file earlier or later.
 
 ## Configuration
 
@@ -129,7 +132,7 @@ max_upload_mb: 256
 
 - Every path stays inside its media folder. Paths with `..`, empty parts or hidden (dot) names are refused. A symlink that leads outside the media folder is refused too, and symlinks are never listed or followed.
 - A folder root (`theme://images`, a blueprint's `self@:` folder) must be inside `user/`, and never in `accounts`, `config`, `data`, `env`, `plugins`, `pages`, `blueprints` or `languages`.
-- Only files with a media extension from Grav's `media.types` are listed, moved, renamed or deleted. Dangerous extensions are refused anywhere in a name, so `shell.php.jpg` is refused too. A folder that holds anything else (a theme's templates, say) can't be moved, renamed or deleted from here.
+- Only files with a media extension from Grav's `media.types`, or a font extension, are listed, moved, renamed or deleted. Dangerous extensions are refused anywhere in a name, so `shell.php.jpg` is refused too. A folder that holds anything else (a theme's templates, say) can't be moved, renamed or deleted from here.
 - A folder is never moved into itself or into anything below it. If a selection holds a folder and something inside that folder, only the folder moves.
 - A file's `.meta.yaml` moves, renames and deletes with it. Both folders' `media_order.yaml` follow a move.
 - Uploaded images must be readable images. SVG files with scripts are refused.

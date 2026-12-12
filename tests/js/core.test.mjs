@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     Selection, UpLayerCache, filterItems, sortItems, reorder, movableInto, rootForField,
-    affixName, chunkPlan, within, parentPath, humanSize, KINDS,
+    affixName, chunkPlan, within, parentPath, humanSize, KINDS, FONT_EXT,
 } from '../../src/core.js';
 
 const ids = ['a', 'b', 'c', 'd', 'e'];
@@ -161,4 +161,11 @@ test('prefix and suffix keep the extension', () => {
 test('chunk plan covers the file exactly', () => {
     assert.deepEqual(chunkPlan(10, 4), [[0, 4], [4, 8], [8, 10]]);
     assert.deepEqual(chunkPlan(0, 4), [[0, 0]]);
+});
+
+test('font files: their own type filter, and recognised by extension', () => {
+    const items = [{ name: 'a.jpg', kind: 'image' }, { name: 'Face.woff2', kind: 'font' }];
+    assert.deepEqual(filterItems(items, { kinds: new Set(['font']) }).map((i) => i.name), ['Face.woff2']);
+    for (const name of ['a.ttf', 'b.OTF', 'c.woff', 'd.woff2?m=1']) assert.ok(FONT_EXT.test(name), name);
+    assert.ok(!FONT_EXT.test('e.woff3'));
 });

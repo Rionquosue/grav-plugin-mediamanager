@@ -616,6 +616,21 @@ test('plugin swaps picker field types at any depth', function () {
     eq($kept[0]['type'], 'media');
 });
 
+test('font files are their own kind, with a font MIME type, and pickers that ask for fonts are swapped', function () {
+    require_once __DIR__ . '/../../mediamanager.php';
+    $root = scratch();
+    put($root, 'Face.woff2', 'wOF2');
+    put($root, 'Face.ttf');
+    $files = files($root);
+    eq($files->kind('Face.woff2'), 'font');
+    eq($files->kind('Face.OTF'), 'font');
+    eq($files->describe('', 'Face.woff2')['mime'], 'font/woff2');
+    eq($files->describe('', 'Face.ttf')['mime'], 'font/ttf');
+    ok(\Grav\Plugin\MediaManagerPlugin::acceptsMediaOnly(['font/*'], ['jpg']));
+    ok(\Grav\Plugin\MediaManagerPlugin::acceptsMediaOnly(['.woff2', '.ttf'], ['jpg', 'woff2', 'ttf']));
+    rmrf($root);
+});
+
 // ----------------------------------------------------------------------
 
 $only = $argv[1] ?? null;

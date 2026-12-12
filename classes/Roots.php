@@ -111,7 +111,8 @@ final class Roots
             $type = (string) ($info['type'] ?? 'file');
             $types[$ext] = in_array($type, ['image', 'video', 'audio'], true) ? $type : ($type === 'vector' || $type === 'animated' ? 'image' : 'document');
         }
-        return $types === [] ? MediaFiles::defaultTypes() : $types;
+        // Grav's media types have no fonts; they are always added, as the font kind.
+        return $types === [] ? MediaFiles::defaultTypes() : $types + MediaFiles::fontTypes();
     }
 
     private function resolveFolder(string $folder, string $scope, $user, bool $mayWriteUsers): string

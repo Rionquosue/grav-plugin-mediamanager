@@ -89,7 +89,16 @@ final class MediaFiles
         foreach (['pdf', 'txt', 'md', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'csv', 'json', 'zip', 'gz', 'rtf', 'epub'] as $e) {
             $types[$e] = 'document';
         }
-        return $types;
+        return $types + self::fontTypes();
+    }
+
+    /** Font files: their own kind, so a picker can ask for fonts and the browser can show them in their own face. */
+    public const FONT_MIME = ['ttf' => 'font/ttf', 'otf' => 'font/otf', 'woff' => 'font/woff', 'woff2' => 'font/woff2'];
+
+    /** @return array<string, string> */
+    public static function fontTypes(): array
+    {
+        return array_fill_keys(array_keys(self::FONT_MIME), 'font');
     }
 
     public function root(): string
@@ -286,6 +295,11 @@ final class MediaFiles
 
     public static function mime(string $abs, string $name): string
     {
+        // finfo names fonts several ways (font/sfnt, application/font-woff, application/vnd.ms-opentype); one per extension.
+        $font = self::FONT_MIME[strtolower(pathinfo($name, PATHINFO_EXTENSION))] ?? null;
+        if ($font !== null) {
+            return $font;
+        }
         static $finfo = null;
         if ($finfo === null && class_exists(\finfo::class)) {
             $finfo = new \finfo(FILEINFO_MIME_TYPE);

@@ -1,15 +1,19 @@
 // Media Manager: logic with no DOM, shared by the page and the picker and
 // tested on its own (tests/js/core.test.mjs).
 
-export const KINDS = ['image', 'video', 'audio', 'document', 'folder'];
+export const KINDS = ['image', 'video', 'audio', 'font', 'document', 'folder'];
 
 export const KIND_LABELS = {
     image: 'Images',
     video: 'Video',
     audio: 'Audio',
+    font: 'Fonts',
     document: 'Documents',
     folder: 'Folders',
 };
+
+/** Font file extensions: the font kind, shown in their own face. */
+export const FONT_EXT = /\.(ttf|otf|woff2?)(\?|#|$)/i;
 
 export function parentPath(path) {
     const i = path.lastIndexOf('/');

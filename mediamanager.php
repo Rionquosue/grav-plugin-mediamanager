@@ -103,12 +103,15 @@ class MediaManagerPlugin extends Plugin
             default => '',
         };
         $mediaExt = array_map('strtolower', array_keys((array) $this->config->get('media.types', [])));
+        if ($mediaExt !== []) {
+            $mediaExt = array_merge($mediaExt, array_keys(\Grav\Plugin\MediaManager\MediaFiles::FONT_MIME));
+        }
         $event['fields'] = self::swapPickers($event['fields'], $replace, $scope, 0, $mediaExt);
     }
 
     /**
      * Whether a field's `accept` list asks for media only: nothing, a
-     * wildcard, image/video/audio types or media extensions. A picker for
+     * wildcard, image/video/audio/font types or media and font extensions. A picker for
      * other files (`.yaml`, say) keeps the built-in field.
      *
      * @param list<string> $mediaExt
@@ -117,7 +120,7 @@ class MediaManagerPlugin extends Plugin
     {
         foreach ((array) $accept as $a) {
             $a = strtolower(trim((string) $a));
-            if ($a === '' || $a === '*' || preg_match('#^(image|video|audio)/#', $a)) {
+            if ($a === '' || $a === '*' || preg_match('#^(image|video|audio|font)/#', $a)) {
                 continue;
             }
             if ($a[0] === '.' && ($mediaExt === [] || in_array(substr($a, 1), $mediaExt, true))) {

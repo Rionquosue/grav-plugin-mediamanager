@@ -4,15 +4,19 @@
 // Media Manager: logic with no DOM, shared by the page and the picker and
 // tested on its own (tests/js/core.test.mjs).
 
-const KINDS = ['image', 'video', 'audio', 'document', 'folder'];
+const KINDS = ['image', 'video', 'audio', 'font', 'document', 'folder'];
 
 const KIND_LABELS = {
     image: 'Images',
     video: 'Video',
     audio: 'Audio',
+    font: 'Fonts',
     document: 'Documents',
     folder: 'Folders',
 };
+
+/** Font file extensions: the font kind, shown in their own face. */
+const FONT_EXT = /\.(ttf|otf|woff2?)(\?|#|$)/i;
 
 function parentPath(path) {
     const i = path.lastIndexOf('/');
@@ -302,6 +306,7 @@ const ICONS = {
     video: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9v6l5-3z" fill="currentColor"/></svg>',
     audio: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="17.5" r="2.5" fill="currentColor"/><circle cx="17" cy="15.5" r="2.5" fill="currentColor"/></svg>',
     document: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 3v4h4M9 12h6M9 15h6M9 18h4" stroke="currentColor" stroke-width="1.4"/></svg>',
+    font: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l5-14h1l5 14M6.2 13.5h6.6M15.5 19v-1.2a2.7 2.7 0 0 1 5 0V19m0-5.5V19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     image: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="2" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
     trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
     upload: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>',
@@ -388,6 +393,9 @@ button { cursor:pointer; }
 .thumb { aspect-ratio:1; display:grid; place-items:center; overflow:hidden; border-radius:calc(var(--mm-r) - 1px) calc(var(--mm-r) - 1px) 0 0; background:var(--muted,#f4f4f5); color:var(--muted-foreground,#71717a); }
 .thumb img { width:100%; height:100%; object-fit:contain; pointer-events:none; }
 .thumb svg { width:42%; height:42%; }
+.thumb { container-type:inline-size; }
+.font-sample { display:block; max-width:100%; overflow:hidden; white-space:nowrap; text-align:center; line-height:1.15; color:var(--foreground,#18181b); font-size:38cqi; }
+.font-sample.loading { visibility:hidden; }
 .tile.folder .thumb, .tile.up .thumb { color:var(--primary,#2463eb); background:color-mix(in srgb,var(--primary,#2463eb) 8%,var(--muted,#f4f4f5)); }
 .meta { padding:.35rem .5rem .45rem; min-width:0; }
 .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.86em; font-weight:500; }
@@ -423,6 +431,9 @@ button { cursor:pointer; }
 .viewer .vw-close:hover { background:rgba(255,255,255,.3); }
 .pv-media audio { width:100%; margin:1rem .5rem; }
 .pv-media svg { width:56px; height:56px; }
+.pv-font { display:flex; flex-direction:column; justify-content:center; gap:.4rem; padding:1rem; text-align:center; color:var(--foreground,#18181b); overflow:hidden; }
+.pv-font .big { font-size:4.5rem; line-height:1.1; }
+.pv-font .line { font-size:1.05rem; line-height:1.3; white-space:normal; overflow-wrap:anywhere; }
 .pv-title { font-weight:600; word-break:break-all; }
 .kv { display:grid; grid-template-columns:auto 1fr; gap:.2rem .8rem; font-size:.85em; }
 .kv dt { color:var(--muted-foreground,#71717a); }
@@ -872,7 +883,9 @@ class MMBrowser extends HTMLElement {
                 ? ICONS.folder
                 : it.kind === 'image' && it.url
                     ? `<img src="${esc(this._src(it))}" alt="" loading="lazy" decoding="async" draggable="false">`
-                    : ICONS[it.kind] || ICONS.document;
+                    : it.kind === 'font' && it.url
+                        ? fontSample(this._src(it), 'Aa')
+                        : ICONS[it.kind] || ICONS.document;
             const sub = it.isFolder ? `${it.count} file${it.count === 1 ? '' : 's'}` : [humanSize(it.size), it.width ? `${it.width}×${it.height}` : ''].filter(Boolean).join(' · ');
             html.push(`<div class="${cls}" role="option" aria-selected="${sel}" data-path="${esc(it.path)}"${it.isFolder ? ' data-drop="folder"' : ''} draggable="${this.data.writable ? 'true' : 'false'}" title="${esc(it.name)}">
   <label class="check" title="Select"><input type="checkbox" tabindex="-1"${sel ? ' checked' : ''} aria-label="Select ${esc(it.name)}"></label>
@@ -883,6 +896,7 @@ class MMBrowser extends HTMLElement {
             html.push(`<div class="empty">${filtered ? 'Nothing matches the search or type filter.' : 'This folder is empty. Drop files here to upload them.'}</div>`);
         }
         $.grid.innerHTML = html.join('');
+        applyFonts($.grid);
         $.mm.classList.toggle('multi', this.sel.multi || this.sel.size >= 2);
         this._renderBarState();
         this._schedulePreview();
@@ -1011,6 +1025,7 @@ class MMBrowser extends HTMLElement {
             return;
         }
         pv.innerHTML = `${this._mediaHtml(item)}<div class="pv-title">${esc(item.name)}</div>${this._detailsHtml(item, null)}<p class="muted" data-loading>Loading details…</p>`;
+        applyFonts(pv);
         let info;
         try {
             info = await this.api.get('/mediamanager/info', { params: { root: this.root, path: item.path } });
@@ -1036,6 +1051,9 @@ class MMBrowser extends HTMLElement {
         if (item.kind === 'image' && item.url) return `<button type="button" class="pv-media" data-pv="view" title="Open larger"><img src="${src}" alt=""></button>`;
         if (item.kind === 'video' && item.url) return `<button type="button" class="pv-media" data-pv="view" title="Play"><video preload="metadata" muted playsinline src="${src}"></video><span class="pv-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></button>`;
         if (item.kind === 'audio' && item.url) return `<div class="pv-media">${ICONS.audio}<audio controls preload="metadata" src="${src}"></audio></div>`;
+        if (item.kind === 'font' && item.url) {
+            return `<div class="pv-media pv-font">${fontSample(this._src(item), 'Aa', 'big')}${fontSample(this._src(item), 'The quick brown fox jumps over the lazy dog', 'line')}${fontSample(this._src(item), '0123456789 &amp;?!', 'line')}</div>`;
+        }
         return `<div class="pv-media">${ICONS[item.kind] || ICONS.document}</div>`;
     }
 
@@ -1963,6 +1981,47 @@ ${n ? `<label class="check-line"><input type="checkbox" name="pack" checked> Mov
 // Helpers
 // ----------------------------------------------------------------------
 
+/**
+ * Font previews: a font file is loaded with the FontFace API under a family name of its own, once per
+ * URL, and the samples that name it are set in that face. A file that doesn't load as a font shows the
+ * font icon instead.
+ */
+const fontFaces = new Map();
+
+function fontFamily(url) {
+    if (!fontFaces.has(url)) {
+        const family = `mm-font-${fontFaces.size + 1}`;
+        const face = new FontFace(family, `url(${JSON.stringify(url)})`);
+        fontFaces.set(url, face.load().then((loaded) => {
+            document.fonts.add(loaded);
+            return family;
+        }));
+    }
+    return fontFaces.get(url);
+}
+
+/** A sample of text to be set in the font at url; applyFonts() loads it. `text` is HTML. */
+function fontSample(url, text, className = '') {
+    return `<span class="font-sample loading ${className}" data-font="${esc(url)}" aria-hidden="true">${text}</span>`;
+}
+
+/** Load and apply the fonts of every sample under root. */
+function applyFonts(root) {
+    for (const el of root.querySelectorAll('[data-font]')) {
+        fontFamily(el.dataset.font).then((family) => {
+            el.style.fontFamily = `"${family}"`;
+            el.classList.remove('loading');
+        }, () => {
+            const box = el.closest('.thumb, .pv-media, .sq');
+            if (box && !box.dataset.fontFailed) {
+                box.dataset.fontFailed = '1';
+                box.classList.remove('pv-font');
+                box.innerHTML = ICONS.font;
+            }
+        });
+    }
+}
+
 function errText(err) {
     if (!err) return 'Something went wrong.';
     return err.detail || err.body?.detail || err.message || String(err);
@@ -2033,6 +2092,10 @@ const PICKER_STYLE = `
 .chip { position:relative; display:flex; flex-direction:column; gap:.3rem; min-width:0; padding:.3rem; border:1px solid var(--border,#ddd); border-radius:var(--radius,.5rem); background:var(--card,#fff); }
 .chip .sq { position:relative; aspect-ratio:1; border-radius:4px; overflow:hidden; background:var(--muted,#f4f4f5); }
 .chip img, .chip .ph { display:block; width:100%; height:100%; object-fit:contain; }
+.chip .sq { container-type:inline-size; display:grid; place-items:center; }
+.chip .font-sample { display:block; max-width:100%; overflow:hidden; white-space:nowrap; line-height:1.15; color:var(--foreground,#18181b); font-size:38cqi; }
+.chip .font-sample.loading { visibility:hidden; }
+.chip .sq > svg { width:42%; height:42%; color:var(--muted-foreground,#71717a); }
 .chip img { cursor:zoom-in; }
 dialog.viewer { width:auto; height:auto; max-width:none; max-height:none; padding:0; border:0; background:transparent; overflow:visible; cursor:zoom-out; }
 dialog.viewer[open] { display:block; }
@@ -2264,7 +2327,8 @@ class MediaManagerPicker extends HTMLElement {
             const label = media ? this._mediaLabel(v) : v;
             const img = url && (IMAGE_EXT.test(v) || (media && isUrl(v))) && this._field.preview_images !== false;
             const ext = (label.split('?')[0].split('.').pop() || '').toUpperCase().slice(0, 4);
-            const thumb = img ? `<img src="${esc(url)}" alt="" data-thumb>` : `<span class="ph ext">${esc(ext)}</span>`;
+            const font = url && FONT_EXT.test(v);
+            const thumb = img ? `<img src="${esc(url)}" alt="" data-thumb>` : font ? fontSample(url, 'Aa') : `<span class="ph ext">${esc(ext)}</span>`;
             const move = many ? `<button type="button" class="mv" data-move="${i}:-1" data-dir="-1" aria-label="Move earlier"${i === 0 ? ' disabled' : ''}>‹</button><button type="button" class="mv" data-move="${i}:1" data-dir="1" aria-label="Move later"${i === vals.length - 1 ? ' disabled' : ''}>›</button>` : '';
             return `<div class="chip"><div class="sq">${thumb}${move}<button type="button" data-remove="${i}" aria-label="Remove ${esc(label)}">×</button></div><span title="${esc(v)}">${esc(label)}</span></div>`;
         };
@@ -2275,6 +2339,7 @@ ${vals.length ? `<div class="chips">${vals.map(chip).join('')}</div>` : `<div cl
         if (keepDialog) this.shadowRoot.appendChild(keepDialog);
         this.shadowRoot.querySelector('[data-open]').addEventListener('click', () => this._openDialog());
         this.shadowRoot.querySelector('[data-clear]')?.addEventListener('click', () => this._emit(this.multiple ? [] : ''));
+        applyFonts(this.shadowRoot);
         for (const img of this.shadowRoot.querySelectorAll('img[data-thumb]')) {
             img.addEventListener('error', () => img.replaceWith(Object.assign(document.createElement('span'), { className: 'ph' })), { once: true });
             img.addEventListener('click', () => this._openViewer(img.src, img.closest('.chip').querySelector(':scope > span').textContent));
